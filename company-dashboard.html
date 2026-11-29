@@ -3,292 +3,615 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#07111f">
+<meta name="theme-color" content="#0B1219">
 <title>Company Dashboard | EVERREACH</title>
 
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-:root{
---bg:#07111f;
---panel:#101e30;
---gold:#e5bd70;
---teal:#39d4c2;
---muted:#9eafc4;
---border:#263b52;
+*{
+box-sizing:border-box;
+margin:0;
+padding:0;
 }
+
+:root{
+--bg:#0B1219;
+--panel:#121C26;
+--inner:#182430;
+--gold:#D4AF37;
+--text:#F4F6F8;
+--muted:#9BAAB8;
+--border:rgba(255,255,255,.08);
+--green:#35C98A;
+}
+
 body{
 font-family:Arial,Helvetica,sans-serif;
-background:radial-gradient(circle at top right,rgba(57,212,194,.09),transparent 28%),var(--bg);
-color:#fff;
+background:var(--bg);
+color:var(--text);
 min-height:100vh;
+display:flex;
+flex-direction:column;
 }
+
 header{
-height:75px;
+min-height:76px;
 padding:0 5%;
 display:flex;
 align-items:center;
 justify-content:space-between;
 border-bottom:1px solid var(--border);
-background:#091525;
+background:#0E1720;
 }
-.brand{display:flex;align-items:center;gap:12px}
+
+.brand{
+display:flex;
+align-items:center;
+gap:13px;
+}
+
 .logo{
-width:42px;height:42px;
+width:40px;
+height:40px;
 border:1px solid var(--gold);
-border-radius:11px;
-display:flex;align-items:center;justify-content:center;
-color:var(--gold);font-weight:900;font-size:22px;
-transform:rotate(45deg);
+color:var(--gold);
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:21px;
+font-weight:bold;
 }
-.logo span{transform:rotate(-45deg)}
-.brand h1{font-size:18px;letter-spacing:3px}
-.brand p{font-size:9px;color:var(--muted);letter-spacing:1.5px;margin-top:5px}
+
+.brand h1{
+font-size:17px;
+letter-spacing:3px;
+}
+
+.brand p{
+font-size:9px;
+color:var(--muted);
+letter-spacing:1.5px;
+margin-top:5px;
+}
+
 .logout{
 border:1px solid var(--border);
 background:transparent;
-color:#fff;
-padding:10px 16px;
-border-radius:8px;
+color:var(--text);
+padding:10px 17px;
+border-radius:7px;
 cursor:pointer;
-}
-main{max-width:1150px;margin:auto;padding:35px 22px}
-.welcome{margin-bottom:25px}
-.welcome small{color:var(--teal);letter-spacing:2px;font-weight:bold;font-size:11px}
-.welcome h2{font-size:29px;margin:10px 0}
-.welcome p{color:var(--muted);font-size:14px}
-.status-panel{
-padding:22px;
-border:1px solid rgba(229,189,112,.35);
-background:linear-gradient(110deg,rgba(229,189,112,.09),rgba(16,30,48,.8));
-border-radius:15px;
-margin-bottom:25px;
-}
-.status-panel h3{color:var(--gold);font-size:17px;margin-bottom:8px}
-.status-panel p{font-size:13px;color:#c4d0df;line-height:1.7}
-.status{
-display:inline-block;
-padding:7px 12px;
-border-radius:30px;
-font-size:11px;
-font-weight:bold;
-margin-top:12px;
-background:#3c3320;
-color:#f4d28d;
-}
-.grid{
-display:grid;
-grid-template-columns:repeat(3,1fr);
-gap:16px;
-margin:22px 0;
-}
-.card{
-background:var(--panel);
-border:1px solid var(--border);
-border-radius:14px;
-padding:22px;
-}
-.card .symbol{font-size:22px;margin-bottom:14px;color:var(--gold)}
-.card h3{font-size:15px;margin-bottom:9px}
-.card p{font-size:12px;color:var(--muted);line-height:1.7}
-.section-title{
-font-size:17px;
-margin:30px 0 15px;
-}
-.profile{
-display:grid;
-grid-template-columns:1fr 1fr;
-gap:15px;
-}
-.detail{
-padding:16px;
-border-radius:10px;
-background:#0a1728;
-border:1px solid var(--border);
-}
-.detail small{display:block;color:var(--muted);font-size:11px;margin-bottom:8px}
-.detail strong{font-size:13px;overflow-wrap:anywhere}
-.notice{
-color:var(--muted);
 font-size:12px;
-line-height:1.7;
-margin-top:20px;
-}
-.error{
-background:#48202c;
-color:#ffc0ca;
-padding:14px;
-border-radius:9px;
-font-size:13px;
-display:none;
-margin-bottom:15px;
-}
-footer{
-text-align:center;
-padding:25px;
-color:#718198;
-font-size:11px;
-border-top:1px solid var(--border);
-margin-top:40px;
 }
 
-.wallet-panel{
+.logout:hover{
+border-color:var(--gold);
+color:var(--gold);
+}
+
+main{
+width:100%;
+max-width:1180px;
+margin:0 auto;
+padding:36px 24px;
+flex:1;
+}
+
+.welcome{
+margin-bottom:30px;
+}
+
+.welcome small{
+color:var(--gold);
+letter-spacing:2px;
+font-size:10px;
+font-weight:bold;
+}
+
+.company-heading{
+display:flex;
+align-items:center;
+flex-wrap:wrap;
+gap:12px;
+margin:11px 0;
+}
+
+.company-heading h2{
+font-size:28px;
+font-weight:600;
+overflow-wrap:anywhere;
+}
+
+.status{
+display:inline-flex;
+align-items:center;
+padding:6px 11px;
+border-radius:5px;
+font-size:10px;
+font-weight:bold;
+letter-spacing:1px;
+background:#263442;
+color:#D5DEE6;
+}
+
+.status.approved{
+background:rgba(53,201,138,.14);
+color:var(--green);
+border:1px solid rgba(53,201,138,.25);
+}
+
+.status.rejected,
+.status.suspended{
+background:rgba(239,83,100,.12);
+color:#FF8995;
+border:1px solid rgba(239,83,100,.2);
+}
+
+.welcome p{
+color:var(--muted);
+font-size:13px;
+line-height:1.7;
+}
+
+.error{
+display:none;
+background:#3A2028;
+color:#FFB8C1;
+border:1px solid rgba(255,120,140,.2);
+padding:14px;
+border-radius:8px;
+font-size:13px;
+margin-bottom:20px;
+}
+
+.section-title{
+font-size:16px;
+font-weight:600;
+margin-bottom:15px;
+}
+
+.overview-grid{
+display:grid;
+grid-template-columns:repeat(3,minmax(0,1fr));
+gap:16px;
+margin-bottom:30px;
+}
+
+.overview-card{
+min-height:160px;
 background:var(--panel);
 border:1px solid var(--border);
-border-radius:14px;
-padding:22px;
-margin:22px 0;
+border-radius:10px;
+padding:21px;
+display:flex;
+flex-direction:column;
+justify-content:space-between;
+transition:border-color .2s,transform .2s;
 }
-.wallet-panel h3{font-size:16px;margin-bottom:9px}
-.wallet-panel p{font-size:12px;color:var(--muted);line-height:1.7}
-.wallet-toggle{
-margin-top:15px;
-padding:11px 16px;
-border:1px solid var(--gold);
+
+.overview-card:hover{
+border-color:rgba(212,175,55,.45);
+transform:translateY(-2px);
+}
+
+.overview-top{
+display:flex;
+align-items:center;
+justify-content:space-between;
+}
+
+.overview-icon{
+width:39px;
+height:39px;
 border-radius:8px;
-background:transparent;
+background:rgba(212,175,55,.10);
 color:var(--gold);
-font-weight:bold;
-cursor:pointer;
+display:flex;
+align-items:center;
+justify-content:center;
 }
-.wallet-content{margin-top:20px}
-.wallet-item{
-padding:17px;
-margin-top:12px;
+
+.overview-icon svg{
+width:21px;
+height:21px;
+fill:none;
+stroke:currentColor;
+stroke-width:1.7;
+stroke-linecap:round;
+stroke-linejoin:round;
+}
+
+.overview-arrow{
+color:var(--gold);
+font-size:21px;
+}
+
+.overview-card h3{
+font-size:14px;
+margin-top:18px;
+margin-bottom:7px;
+}
+
+.overview-card p{
+font-size:11px;
+color:var(--muted);
+line-height:1.6;
+}
+
+.account-grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:18px;
+align-items:stretch;
+}
+
+.panel{
+background:var(--panel);
 border:1px solid var(--border);
 border-radius:10px;
-background:#0a1728;
+padding:23px;
+min-width:0;
 }
-.wallet-item h4{font-size:14px;margin-bottom:13px;color:var(--gold)}
+
+.panel-heading{
+font-size:16px;
+font-weight:600;
+margin-bottom:8px;
+}
+
+.panel-description{
+font-size:11px;
+line-height:1.7;
+color:var(--muted);
+margin-bottom:19px;
+}
+
+.wallet-list{
+display:flex;
+flex-direction:column;
+gap:12px;
+}
+
+.wallet-item{
+background:var(--inner);
+border:1px solid var(--border);
+border-radius:8px;
+padding:16px;
+}
+
+.wallet-item h4{
+color:var(--gold);
+font-size:12px;
+letter-spacing:.5px;
+margin-bottom:15px;
+}
+
 .wallet-balances{
 display:grid;
 grid-template-columns:1fr 1fr;
 gap:12px;
 }
+
+.wallet-balance{
+min-width:0;
+}
+
 .wallet-balance small{
 display:block;
-font-size:11px;
 color:var(--muted);
-margin-bottom:7px;
+font-size:10px;
+margin-bottom:8px;
 }
+
 .wallet-balance strong{
-font-size:15px;
+display:block;
+font-size:14px;
+font-weight:600;
 overflow-wrap:anywhere;
 }
+
 .wallet-message{
-margin-top:12px;
-font-size:12px;
+font-size:11px;
+line-height:1.7;
 color:var(--muted);
+margin-top:14px;
 }
-@media(max-width:700px){
-.grid{grid-template-columns:1fr}
-.profile{grid-template-columns:1fr}
-main{padding:25px 16px}
-.welcome h2{font-size:24px}
+
+.profile{
+display:grid;
+grid-template-columns:1fr 1fr;
+column-gap:20px;
+row-gap:22px;
+}
+
+.detail{
+min-width:0;
+}
+
+.detail small{
+display:block;
+color:var(--muted);
+font-size:10px;
+margin-bottom:7px;
+}
+
+.detail strong{
+display:block;
+font-size:12px;
+font-weight:500;
+line-height:1.6;
+overflow-wrap:anywhere;
+}
+
+footer{
+border-top:1px solid var(--border);
+text-align:center;
+padding:23px 16px;
+color:#81909E;
+font-size:10px;
+line-height:1.9;
+}
+
+footer .disclaimer{
+color:var(--muted);
+margin-bottom:5px;
+}
+
+footer .copyright{
+color:#687887;
+}
+
+@media(max-width:760px){
+header{
+min-height:68px;
+padding:0 17px;
+}
+
+.brand h1{
+font-size:15px;
+}
+
+.brand p{
+font-size:8px;
+}
+
+.logo{
+width:36px;
+height:36px;
+}
+
+.logout{
+padding:9px 12px;
+font-size:11px;
+}
+
+main{
+padding:27px 16px;
+}
+
+.company-heading h2{
+font-size:23px;
+}
+
+.overview-grid{
+grid-template-columns:1fr;
+gap:11px;
+}
+
+.overview-card{
+min-height:88px;
+padding:16px;
+flex-direction:row;
+align-items:center;
+justify-content:space-between;
+gap:14px;
+}
+
+.overview-top{
+flex:0 0 auto;
+}
+
+.overview-card h3{
+margin:0 0 5px;
+}
+
+.overview-card p{
+max-width:260px;
+}
+
+.overview-arrow{
+margin-left:auto;
+}
+
+.account-grid{
+grid-template-columns:1fr;
+gap:15px;
+}
+
+.panel{
+padding:19px;
+}
+}
+
+@media(max-width:380px){
+.profile{
+column-gap:12px;
+}
+
+.wallet-balances{
+gap:8px;
+}
+
+.wallet-balance strong{
+font-size:12px;
+}
 }
 </style>
 </head>
 
 <body>
+
 <header>
 <div class="brand">
-<div class="logo"><span>E</span></div>
+<div class="logo">E</div>
 <div>
 <h1>EVERREACH</h1>
 <p>BUSINESS CONTROL CENTRE</p>
 </div>
 </div>
-<button class="logout" id="logoutBtn">Sign Out</button>
+
+<button class="logout" id="logoutBtn" type="button">Sign Out</button>
 </header>
 
 <main>
+
 <section class="welcome">
 <small>COMPANY WORKSPACE</small>
+
+<div class="company-heading">
 <h2 id="companyName">Loading company profile...</h2>
+<span id="verificationStatus" class="status">CHECKING</span>
+</div>
+
 <p>Manage your business presence and prepare to reach global opportunities.</p>
 </section>
 
-<div id="error" class="error"></div>
+<div id="error" class="error" role="alert"></div>
 
-<section class="status-panel">
-<h3>Company verification</h3>
-<p id="statusDescription">Checking your company verification status...</p>
-<div id="verificationStatus" class="status">CHECKING</div>
-</section>
+<h3 class="section-title">Business Overview</h3>
 
-<h3 class="section-title">Business overview</h3>
+<section class="overview-grid">
 
-<section class="grid">
-<div class="card">
+<div class="overview-card">
+<div class="overview-top">
+<div class="overview-icon">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<rect x="3" y="4" width="18" height="16" rx="2"/>
+<path d="M8 8h8M8 12h5M8 16h8"/>
+</svg>
+</div>
+</div>
+<div>
 <h3>Campaign Management</h3>
-<p>Create, organise and monitor performance-based campaigns. Available after company approval and campaign system activation.</p>
+<p>Create, organise and monitor performance-based campaigns when the campaign system is activated.</p>
+</div>
+<span class="overview-arrow" aria-hidden="true">›</span>
 </div>
 
-<div class="card">
-<h3>Funding & Payments</h3>
+<div class="overview-card">
+<div class="overview-top">
+<div class="overview-icon">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<rect x="2.5" y="5" width="19" height="14" rx="2"/>
+<path d="M3 10h18M7 15h4"/>
+</svg>
+</div>
+</div>
+<div>
+<h3>Funding &amp; Payments</h3>
 <p>View company wallet balances and monitor funds held for authorised activities.</p>
 </div>
+<span class="overview-arrow" aria-hidden="true">›</span>
+</div>
 
-<div class="card">
+<div class="overview-card">
+<div class="overview-top">
+<div class="overview-icon">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M3 20V4M3 20h18"/>
+<path d="m7 15 4-4 3 2 6-7"/>
+</svg>
+</div>
+</div>
+<div>
 <h3>Performance Analytics</h3>
-<p>Monitor campaign participation, approved results and performance reports.</p>
+<p>Monitor campaign participation, approved results and performance reports when available.</p>
 </div>
+<span class="overview-arrow" aria-hidden="true">›</span>
+</div>
+
 </section>
 
-<section class="wallet-panel">
-<h3>Company Wallet</h3>
-<p>View available and reserved funds across your company's registered currency wallets. Balances are read-only.</p>
-<button type="button" class="wallet-toggle" id="toggleWalletBtn">View Wallet Details</button>
-<div id="walletContent" class="wallet-content" hidden>
-<div id="walletList"></div>
-<p id="walletMessage" class="wallet-message">Wallet details have not been loaded.</p>
-</div>
-</section>
+<section class="account-grid">
 
-<h3 class="section-title">Company information</h3>
+<div class="panel">
+<h3 class="panel-heading">Company Wallet</h3>
+<p class="panel-description">
+View available and reserved funds across your company's registered currency wallets. Balances are read-only.
+</p>
+
+<div id="walletList" class="wallet-list"></div>
+
+<p id="walletMessage" class="wallet-message">
+Loading wallet details...
+</p>
+</div>
+
+<div class="panel">
+<h3 class="panel-heading">Company Information</h3>
+<p class="panel-description">
+Your registered business details.
+</p>
 
 <section class="profile">
+
 <div class="detail">
 <small>Legal company name</small>
 <strong id="legalName">Loading...</strong>
 </div>
+
 <div class="detail">
 <small>Business display name</small>
 <strong id="displayName">Loading...</strong>
 </div>
+
 <div class="detail">
 <small>Registration number</small>
-<strong id="registrationNumber">—</strong>
+<strong id="registrationNumber">Loading...</strong>
 </div>
+
 <div class="detail">
 <small>Country</small>
-<strong id="countryCode">—</strong>
+<strong id="countryCode">Loading...</strong>
 </div>
+
 <div class="detail">
 <small>Base currency</small>
-<strong id="baseCurrency">—</strong>
+<strong id="baseCurrency">Loading...</strong>
 </div>
+
 <div class="detail">
 <small>Website</small>
-<strong id="website">—</strong>
+<strong id="website">Loading...</strong>
 </div>
+
 <div class="detail">
 <small>Business contact</small>
-<strong id="contactPhone">—</strong>
+<strong id="contactPhone">Loading...</strong>
 </div>
+
 <div class="detail">
 <small>Registration date</small>
-<strong id="createdAt">—</strong>
+<strong id="createdAt">Loading...</strong>
 </div>
+
+</section>
+</div>
+
 </section>
 
-<p class="notice">
-EVERREACH company accounts are subject to verification and platform policies. Campaign creation, funding and withdrawals will be activated only when their respective systems are implemented and authorised.
-</p>
 </main>
 
 <footer>
-EVERREACH TECHNOLOGIES · ONE WORLD. ENDLESS OPPORTUNITIES.<br>
+<p class="disclaimer">
+EVERREACH company accounts are subject to verification and platform policies.
+Campaign creation, funding and withdrawals will be activated only when their respective systems are implemented and authorised.
+</p>
+<p>
+EVERREACH TECHNOLOGIES - ONE WORLD. ENDLESS OPPORTUNITIES.
+</p>
+<p class="copyright">
 © 2026 EVERREACH. All rights reserved.
+</p>
 </footer>
 
 <script>
@@ -300,7 +623,24 @@ errorBox.style.display = "block";
 }
 
 function showValue(id,value){
-document.getElementById(id).textContent = value || "Not provided";
+document.getElementById(id).textContent =
+value === null || value === undefined || value === ""
+? "Not provided"
+: value;
+}
+
+function setCompanyStatus(status){
+const badge = document.getElementById("verificationStatus");
+const normalized = String(status || "unknown").toLowerCase();
+
+badge.textContent = normalized.toUpperCase();
+badge.className = "status";
+
+if(normalized === "approved"){
+badge.classList.add("approved");
+}else if(normalized === "rejected" || normalized === "suspended"){
+badge.classList.add(normalized);
+}
 }
 
 async function loadCompany(){
@@ -316,11 +656,17 @@ if(response.status === 401 || response.status === 403){
 window.location.href = "/login.html";
 return;
 }
+
 showError(result.error || "Unable to load company profile.");
 return;
 }
 
 const company = result.company;
+
+if(!company){
+showError("Company profile information was not returned.");
+return;
+}
 
 showValue("companyName",company.display_name);
 showValue("legalName",company.legal_name);
@@ -331,30 +677,20 @@ showValue("baseCurrency",company.base_currency);
 showValue("website",company.website);
 showValue("contactPhone",company.contact_phone);
 
-showValue("createdAt",company.created_at
+showValue(
+"createdAt",
+company.created_at
 ? new Date(company.created_at).toLocaleDateString()
-: "Not available");
+: "Not available"
+);
 
-const status = company.verification_status;
-const badge = document.getElementById("verificationStatus");
-const description = document.getElementById("statusDescription");
+setCompanyStatus(company.verification_status);
 
-badge.textContent = String(status || "unknown").toUpperCase();
-
-if(status === "approved"){
-description.textContent = "Your company has been approved. You can prepare to access company campaign features as they become available.";
-badge.style.background = "#123a32";
-badge.style.color = "#9af0ce";
-}else if(status === "rejected"){
-description.textContent = company.rejection_reason || "Your company registration was not approved. Please contact EVERREACH support for clarification.";
-badge.style.background = "#48202c";
-badge.style.color = "#ffc0ca";
-}else if(status === "suspended"){
-description.textContent = "Your company account is suspended. Contact EVERREACH support for assistance.";
-badge.style.background = "#48202c";
-badge.style.color = "#ffc0ca";
+if(company.verification_status === "approved"){
+await loadWallets();
 }else{
-description.textContent = "Your registration has been received and is awaiting administrator review. Campaign features are not yet available.";
+document.getElementById("walletMessage").textContent =
+"Wallet details are available after company approval.";
 }
 
 }catch(error){
@@ -362,20 +698,11 @@ showError("Unable to connect to EVERREACH. Please try again.");
 }
 }
 
-document.getElementById("logoutBtn").addEventListener("click",async()=>{
-try{
-await fetch("/api/logout",{
-method:"POST",
-credentials:"same-origin"
-});
-}catch(error){}
-window.location.href = "/login.html";
-});
+function formatWalletAmount(minorAmount,currency,minorUnits){
+if(!Number.isSafeInteger(minorAmount)){
+throw new Error("Invalid wallet balance.");
+}
 
-
-let walletsLoaded = false;
-
-function formatWalletAmount(minorAmount, currency, minorUnits){
 const divisor = 10 ** minorUnits;
 const amount = minorAmount / divisor;
 
@@ -398,10 +725,12 @@ try{
 const response = await fetch("/api/company/wallets",{
 credentials:"same-origin"
 });
+
 const result = await response.json();
 
 if(!response.ok){
-message.textContent = result.error || "Unable to retrieve wallet details.";
+message.textContent =
+result.error || "Unable to retrieve wallet details.";
 return;
 }
 
@@ -409,7 +738,6 @@ const wallets = result.wallets || [];
 
 if(wallets.length === 0){
 message.textContent = "No company wallets are currently available.";
-walletsLoaded = true;
 return;
 }
 
@@ -418,7 +746,7 @@ const item = document.createElement("div");
 item.className = "wallet-item";
 
 const heading = document.createElement("h4");
-heading.textContent = wallet.currency + " Wallet";
+heading.textContent = wallet.currency + " WALLET";
 
 const balances = document.createElement("div");
 balances.className = "wallet-balances";
@@ -430,6 +758,7 @@ const availableLabel = document.createElement("small");
 availableLabel.textContent = "Available balance";
 
 const availableValue = document.createElement("strong");
+
 const reserved = document.createElement("div");
 reserved.className = "wallet-balance";
 
@@ -438,22 +767,30 @@ reservedLabel.textContent = "Reserved balance";
 
 const reservedValue = document.createElement("strong");
 
-if(!Number.isInteger(wallet.minorUnits) ||
+if(
+!Number.isInteger(wallet.minorUnits) ||
 wallet.minorUnits < 0 ||
-wallet.minorUnits > 4){
+wallet.minorUnits > 4
+){
 availableValue.textContent = "Unavailable";
 reservedValue.textContent = "Unavailable";
 }else{
+try{
 availableValue.textContent = formatWalletAmount(
 wallet.available_balance_minor,
 wallet.currency,
 wallet.minorUnits
 );
+
 reservedValue.textContent = formatWalletAmount(
 wallet.reserved_balance_minor,
 wallet.currency,
 wallet.minorUnits
 );
+}catch(error){
+availableValue.textContent = "Unavailable";
+reservedValue.textContent = "Unavailable";
+}
 }
 
 available.append(availableLabel,availableValue);
@@ -463,28 +800,28 @@ item.append(heading,balances);
 list.append(item);
 }
 
-message.textContent = "Balances are read-only. They change only through authorised financial transactions.";
-walletsLoaded = true;
+message.textContent =
+"Balances are read-only. They change only through authorised financial transactions.";
 
 }catch(error){
-message.textContent = "Unable to connect to retrieve wallet details.";
+message.textContent =
+"Unable to connect to retrieve wallet details.";
 }
 }
 
-document.getElementById("toggleWalletBtn").addEventListener("click",async()=>{
-const content = document.getElementById("walletContent");
-const button = document.getElementById("toggleWalletBtn");
-const opening = content.hidden;
+document.getElementById("logoutBtn").addEventListener("click",async()=>{
+try{
+await fetch("/api/logout",{
+method:"POST",
+credentials:"same-origin"
+});
+}catch(error){}
 
-content.hidden = !opening;
-button.textContent = opening ? "Hide Wallet Details" : "View Wallet Details";
-
-if(opening && !walletsLoaded){
-await loadWallets();
-}
+window.location.href = "/login.html";
 });
 
 loadCompany();
 </script>
+
 </body>
 </html>
