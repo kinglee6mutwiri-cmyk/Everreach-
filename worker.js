@@ -49,7 +49,7 @@ function parseMoneyToMinorUnits(value, currency) {
 
     const raw = String(value ?? "").trim();
 
-    if (!/^(0|[1-9][0-9]*)(\\.[0-9]+)?$/.test(raw)) {
+  if (!/^[0-9]+(\.[0-9]+)?$/.test(raw)) {
         return null;
     }
 
