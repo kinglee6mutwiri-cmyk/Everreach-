@@ -43,6 +43,41 @@ async function hashPassword(password, salt) {
         b => b.toString(16).padStart(2, "0")).join("");
 }
 
+function parseMoneyToMinorUnits(value, currency) {
+    const info = getCurrency(currency);
+    if (!info) return null;
+
+    const raw = String(value ?? "").trim();
+
+    if (!/^(0|[1-9][0-9]*)(\\.[0-9]+)?$/.test(raw)) {
+        return null;
+    }
+
+    const parts = raw.split(".");
+    const whole = parts[0];
+    const fraction = parts[1] || "";
+
+    if (fraction.length > info.minorUnits) return null;
+
+    const scale = 10n ** BigInt(info.minorUnits);
+    const paddedFraction = (
+        fraction + "0".repeat(info.minorUnits)
+    ).slice(0, info.minorUnits);
+
+    const amount =
+        BigInt(whole) * scale +
+        BigInt(paddedFraction || "0");
+
+    if (
+        amount <= 0n ||
+        amount > BigInt(Number.MAX_SAFE_INTEGER)
+    ) {
+        return null;
+    }
+
+    return Number(amount);
+}
+
 function cookie(request) {
     const item = (request.headers.get("Cookie") || "")
         .split(";").map(v => v.trim())
@@ -711,7 +746,57 @@ if (path === "/api/admin/me" && request.method === "GET") {
     }
   }
 
-  if (path === "/api/me" && request.method === "GET") {
+  if (path === "/api/company/wallets" && request.method === "GET") {
+try {
+const user = await getUser(request, db);
+
+if (!user || user.role !== "company") {
+return json({error:"Company account access required."},403);
+}
+
+const company = await db.prepare(
+`SELECT id, verification_status
+FROM companies
+WHERE owner_email = ?`
+).bind(user.email).first();
+
+if (!company) {
+return json({error:"Company profile not found."},404);
+}
+
+if (company.verification_status !== "approved") {
+return json({error:"Your company account is not approved."},403);
+}
+
+const result = await db.prepare(
+`SELECT id, currency, available_balance_minor,
+reserved_balance_minor, created_at, updated_at
+FROM company_wallets
+WHERE company_id = ?
+ORDER BY currency ASC`
+).bind(company.id).all();
+
+const wallets = (result.results || []).map(wallet => {
+const currencyInfo = getCurrency(wallet.currency);
+
+return {
+...wallet,
+minorUnits: currencyInfo ? currencyInfo.minorUnits : null
+};
+});
+
+return json({
+ok:true,
+wallets,
+count:wallets.length
+});
+} catch (error) {
+console.error("Company wallet retrieval failed:",error);
+return json({error:"Could not retrieve company wallets."},500);
+}
+}
+
+if (path === "/api/me" && request.method === "GET") {
         try {
             const user = await getUser(request,db);
             if (!user) return json({authenticated:false},401);

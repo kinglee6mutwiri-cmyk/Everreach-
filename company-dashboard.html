@@ -130,6 +130,55 @@ font-size:11px;
 border-top:1px solid var(--border);
 margin-top:40px;
 }
+
+.wallet-panel{
+background:var(--panel);
+border:1px solid var(--border);
+border-radius:14px;
+padding:22px;
+margin:22px 0;
+}
+.wallet-panel h3{font-size:16px;margin-bottom:9px}
+.wallet-panel p{font-size:12px;color:var(--muted);line-height:1.7}
+.wallet-toggle{
+margin-top:15px;
+padding:11px 16px;
+border:1px solid var(--gold);
+border-radius:8px;
+background:transparent;
+color:var(--gold);
+font-weight:bold;
+cursor:pointer;
+}
+.wallet-content{margin-top:20px}
+.wallet-item{
+padding:17px;
+margin-top:12px;
+border:1px solid var(--border);
+border-radius:10px;
+background:#0a1728;
+}
+.wallet-item h4{font-size:14px;margin-bottom:13px;color:var(--gold)}
+.wallet-balances{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:12px;
+}
+.wallet-balance small{
+display:block;
+font-size:11px;
+color:var(--muted);
+margin-bottom:7px;
+}
+.wallet-balance strong{
+font-size:15px;
+overflow-wrap:anywhere;
+}
+.wallet-message{
+margin-top:12px;
+font-size:12px;
+color:var(--muted);
+}
 @media(max-width:700px){
 .grid{grid-template-columns:1fr}
 .profile{grid-template-columns:1fr}
@@ -170,21 +219,28 @@ main{padding:25px 16px}
 
 <section class="grid">
 <div class="card">
-<div class="symbol">◈</div>
 <h3>Campaign Management</h3>
 <p>Create, organise and monitor performance-based campaigns. Available after company approval and campaign system activation.</p>
 </div>
 
 <div class="card">
-<div class="symbol">◇</div>
 <h3>Funding & Payments</h3>
-<p>View campaign funding, payment records and financial activity when the secure payment system becomes available.</p>
+<p>View company wallet balances and monitor funds held for authorised activities.</p>
 </div>
 
 <div class="card">
-<div class="symbol">◎</div>
 <h3>Performance Analytics</h3>
 <p>Monitor campaign participation, approved results and performance reports.</p>
+</div>
+</section>
+
+<section class="wallet-panel">
+<h3>Company Wallet</h3>
+<p>View available and reserved funds across your company's registered currency wallets. Balances are read-only.</p>
+<button type="button" class="wallet-toggle" id="toggleWalletBtn">View Wallet Details</button>
+<div id="walletContent" class="wallet-content" hidden>
+<div id="walletList"></div>
+<p id="walletMessage" class="wallet-message">Wallet details have not been loaded.</p>
 </div>
 </section>
 
@@ -314,6 +370,118 @@ credentials:"same-origin"
 });
 }catch(error){}
 window.location.href = "/login.html";
+});
+
+
+let walletsLoaded = false;
+
+function formatWalletAmount(minorAmount, currency, minorUnits){
+const divisor = 10 ** minorUnits;
+const amount = minorAmount / divisor;
+
+return new Intl.NumberFormat(undefined,{
+style:"currency",
+currency:currency,
+minimumFractionDigits:minorUnits,
+maximumFractionDigits:minorUnits
+}).format(amount);
+}
+
+async function loadWallets(){
+const list = document.getElementById("walletList");
+const message = document.getElementById("walletMessage");
+
+list.replaceChildren();
+message.textContent = "Loading wallet details...";
+
+try{
+const response = await fetch("/api/company/wallets",{
+credentials:"same-origin"
+});
+const result = await response.json();
+
+if(!response.ok){
+message.textContent = result.error || "Unable to retrieve wallet details.";
+return;
+}
+
+const wallets = result.wallets || [];
+
+if(wallets.length === 0){
+message.textContent = "No company wallets are currently available.";
+walletsLoaded = true;
+return;
+}
+
+for(const wallet of wallets){
+const item = document.createElement("div");
+item.className = "wallet-item";
+
+const heading = document.createElement("h4");
+heading.textContent = wallet.currency + " Wallet";
+
+const balances = document.createElement("div");
+balances.className = "wallet-balances";
+
+const available = document.createElement("div");
+available.className = "wallet-balance";
+
+const availableLabel = document.createElement("small");
+availableLabel.textContent = "Available balance";
+
+const availableValue = document.createElement("strong");
+const reserved = document.createElement("div");
+reserved.className = "wallet-balance";
+
+const reservedLabel = document.createElement("small");
+reservedLabel.textContent = "Reserved balance";
+
+const reservedValue = document.createElement("strong");
+
+if(!Number.isInteger(wallet.minorUnits) ||
+wallet.minorUnits < 0 ||
+wallet.minorUnits > 4){
+availableValue.textContent = "Unavailable";
+reservedValue.textContent = "Unavailable";
+}else{
+availableValue.textContent = formatWalletAmount(
+wallet.available_balance_minor,
+wallet.currency,
+wallet.minorUnits
+);
+reservedValue.textContent = formatWalletAmount(
+wallet.reserved_balance_minor,
+wallet.currency,
+wallet.minorUnits
+);
+}
+
+available.append(availableLabel,availableValue);
+reserved.append(reservedLabel,reservedValue);
+balances.append(available,reserved);
+item.append(heading,balances);
+list.append(item);
+}
+
+message.textContent = "Balances are read-only. They change only through authorised financial transactions.";
+walletsLoaded = true;
+
+}catch(error){
+message.textContent = "Unable to connect to retrieve wallet details.";
+}
+}
+
+document.getElementById("toggleWalletBtn").addEventListener("click",async()=>{
+const content = document.getElementById("walletContent");
+const button = document.getElementById("toggleWalletBtn");
+const opening = content.hidden;
+
+content.hidden = !opening;
+button.textContent = opening ? "Hide Wallet Details" : "View Wallet Details";
+
+if(opening && !walletsLoaded){
+await loadWallets();
+}
 });
 
 loadCompany();
