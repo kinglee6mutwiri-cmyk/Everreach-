@@ -44,40 +44,39 @@ async function hashPassword(password, salt) {
 }
 
 function parseMoneyToMinorUnits(value, currency) {
-    const info = getCurrency(currency);
-    if (!info) return null;
+  const info = getCurrency(currency);
+  if (!info) return null;
 
-    const raw = String(value ?? "").trim();
+  const raw = String(value ?? "").trim();
 
-  if (!/^[0-9]+(\.[0-9]+)?$/.test(raw)) {
-        return null;
-    }
+  if (!/^[0-9]+(?:\.[0-9]+)?$/.test(raw)) {
+    return null;
+  }
 
-    const parts = raw.split(".");
-    const whole = parts[0];
-    const fraction = parts[1] || "";
+  const parts = raw.split(".");
+  const whole = parts[0];
+  const fraction = parts[1] || "";
 
-    if (fraction.length > info.minorUnits) return null;
+  if (fraction.length > info.minorUnits) return null;
 
-    const scale = 10n ** BigInt(info.minorUnits);
-    const paddedFraction = (
-        fraction + "0".repeat(info.minorUnits)
-    ).slice(0, info.minorUnits);
+  const scale = 10n ** BigInt(info.minorUnits);
+  const paddedFraction = (
+    fraction + "0".repeat(info.minorUnits)
+  ).slice(0, info.minorUnits);
 
-    const amount =
-        BigInt(whole) * scale +
-        BigInt(paddedFraction || "0");
+  const amount =
+    BigInt(whole) * scale +
+    BigInt(paddedFraction || "0");
 
-    if (
-        amount <= 0n ||
-        amount > BigInt(Number.MAX_SAFE_INTEGER)
-    ) {
-        return null;
-    }
+  if (
+    amount <= 0n ||
+    amount > BigInt(Number.MAX_SAFE_INTEGER)
+  ) {
+    return null;
+  }
 
-    return Number(amount);
+  return Number(amount);
 }
-
 function cookie(request) {
     const item = (request.headers.get("Cookie") || "")
         .split(";").map(v => v.trim())
@@ -580,7 +579,185 @@ async function api(request, env) {
     }
   }
 
-  if (path === "/api/admin/users" && request.method === "GET") {
+
+if (
+  path === "/api/admin/withdrawals" &&
+  request.method === "GET"
+) {
+  try {
+    const access = await requireAdmin(request, db);
+    if (!access.authorized) return access.response;
+
+    const result = await db.prepare(`
+      SELECT
+        w.id,
+        w.company_id,
+        w.wallet_id,
+        w.amount_minor,
+        w.currency,
+        w.status,
+        w.request_note,
+        w.rejection_reason,
+        w.failure_reason,
+        w.requested_at,
+        w.reviewed_by,
+        w.reviewed_at,
+        w.processed_at,
+        c.display_name,
+        c.legal_name,
+        c.owner_email
+      FROM company_withdrawals w
+      JOIN companies c ON c.id = w.company_id
+      ORDER BY
+        CASE WHEN w.status = 'pending' THEN 0 ELSE 1 END,
+        w.requested_at DESC
+      LIMIT 200
+    `).all();
+
+    return json({
+      ok:true,
+      withdrawals:result.results || [],
+      count:(result.results || []).length
+    });
+  } catch (error) {
+    console.error("Admin withdrawal retrieval failed:",error);
+    return json({error:"Could not retrieve withdrawal requests."},500);
+  }
+}
+
+if (
+  path === "/api/admin/withdrawals/approve" &&
+  request.method === "POST"
+) {
+  try {
+    const access = await requireAdmin(request, db);
+    if (!access.authorized) return access.response;
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({error:"Invalid request body."},400);
+    }
+
+    const withdrawalId = Number(body.withdrawalId);
+
+    if (!Number.isSafeInteger(withdrawalId) || withdrawalId < 1) {
+      return json({error:"A valid withdrawal ID is required."},400);
+    }
+
+    const now = new Date().toISOString();
+
+    const result = await db.prepare(`
+      UPDATE company_withdrawals
+      SET status = 'approved',
+          reviewed_by = ?,
+          reviewed_at = ?
+      WHERE id = ? AND status = 'pending'
+    `).bind(access.user.email,now,withdrawalId).run();
+
+    if (!result.meta || result.meta.changes !== 1) {
+      return json({
+        error:"Withdrawal not found or no longer pending. Refresh and try again."
+      },409);
+    }
+
+    const withdrawal = await db.prepare(`
+      SELECT id, company_id, amount_minor, currency, status,
+             reviewed_by, reviewed_at
+      FROM company_withdrawals
+      WHERE id = ?
+    `).bind(withdrawalId).first();
+
+    await logActivity(
+      db,
+      access.user.email,
+      null,
+      "company_withdrawal_approved",
+      "Withdrawal request #" + withdrawalId + " approved. Funds remain reserved until verified payout."
+    );
+
+    return json({
+      ok:true,
+      message:"Withdrawal approved. It has not been paid.",
+      withdrawal
+    });
+  } catch (error) {
+    console.error("Admin withdrawal approval failed:",error);
+    return json({error:"Could not approve withdrawal."},500);
+  }
+}
+
+if (
+  path === "/api/admin/withdrawals/reject" &&
+  request.method === "POST"
+) {
+  try {
+    const access = await requireAdmin(request, db);
+    if (!access.authorized) return access.response;
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({error:"Invalid request body."},400);
+    }
+
+    const withdrawalId = Number(body.withdrawalId);
+    const reason = String(body.reason || "").trim();
+
+    if (!Number.isSafeInteger(withdrawalId) || withdrawalId < 1) {
+      return json({error:"A valid withdrawal ID is required."},400);
+    }
+
+    if (reason.length < 5 || reason.length > 500) {
+      return json({error:"Rejection reason must contain 5 to 500 characters."},400);
+    }
+
+    const now = new Date().toISOString();
+
+    const result = await db.prepare(`
+      UPDATE company_withdrawals
+      SET status = 'rejected',
+          rejection_reason = ?,
+          reviewed_by = ?,
+          reviewed_at = ?
+      WHERE id = ? AND status = 'pending'
+    `).bind(reason,access.user.email,now,withdrawalId).run();
+
+    if (!result.meta || result.meta.changes !== 1) {
+      return json({
+        error:"Withdrawal not found or no longer pending. Refresh and try again."
+      },409);
+    }
+
+    const withdrawal = await db.prepare(`
+      SELECT id, company_id, amount_minor, currency, status,
+             rejection_reason, reviewed_by, reviewed_at
+      FROM company_withdrawals
+      WHERE id = ?
+    `).bind(withdrawalId).first();
+
+    await logActivity(
+      db,
+      access.user.email,
+      null,
+      "company_withdrawal_rejected",
+      "Withdrawal request #" + withdrawalId + " rejected: " + reason
+    );
+
+    return json({
+      ok:true,
+      message:"Withdrawal rejected. Reserved funds have been released back to the company wallet.",
+      withdrawal
+    });
+  } catch (error) {
+    console.error("Admin withdrawal rejection failed:",error);
+    return json({error:"Could not reject withdrawal."},500);
+  }
+}
+
+if (path === "/api/admin/users" && request.method === "GET") {
     try {
       const access = await requireAdmin(request, db);
       if (!access.authorized) return access.response;
@@ -794,6 +971,195 @@ count:wallets.length
 console.error("Company wallet retrieval failed:",error);
 return json({error:"Could not retrieve company wallets."},500);
 }
+}
+
+
+if (
+  path === "/api/company/withdrawals" &&
+  request.method === "GET"
+) {
+  try {
+    const user = await getUser(request, db);
+
+    if (!user || user.role !== "company") {
+      return json({error:"Company account access required."},403);
+    }
+
+    const company = await db.prepare(
+      "SELECT id, verification_status FROM companies WHERE owner_email = ?"
+    ).bind(user.email).first();
+
+    if (!company) {
+      return json({error:"Company profile not found."},404);
+    }
+
+    if (company.verification_status !== "approved") {
+      return json({error:"Your company account is not approved."},403);
+    }
+
+    const result = await db.prepare(
+      `SELECT id, wallet_id, amount_minor, currency, status,
+              request_note, rejection_reason, failure_reason,
+              requested_at, reviewed_at, processed_at
+       FROM company_withdrawals
+       WHERE company_id = ?
+       ORDER BY requested_at DESC
+       LIMIT 100`
+    ).bind(company.id).all();
+
+    return json({
+      ok:true,
+      withdrawals:result.results || []
+    });
+  } catch (error) {
+    console.error("Company withdrawal history failed:",error);
+    return json({error:"Could not retrieve withdrawal history."},500);
+  }
+}
+
+if (
+  path === "/api/company/withdrawals" &&
+  request.method === "POST"
+) {
+  try {
+    const user = await getUser(request, db);
+
+    if (!user || user.role !== "company") {
+      return json({error:"Company account access required."},403);
+    }
+
+    const company = await db.prepare(
+      "SELECT id, verification_status FROM companies WHERE owner_email = ?"
+    ).bind(user.email).first();
+
+    if (!company) {
+      return json({error:"Company profile not found."},404);
+    }
+
+    if (company.verification_status !== "approved") {
+      return json({error:"Your company account is not approved."},403);
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({error:"Invalid request body."},400);
+    }
+
+    const walletId = Number(body.walletId);
+    const currency = String(body.currency || "").trim().toUpperCase();
+    const amountMinor = parseMoneyToMinorUnits(body.amount, currency);
+    const requestNote = String(body.requestNote || "").trim();
+    const idempotencyKey = String(body.idempotencyKey || "").trim();
+
+    if (!Number.isSafeInteger(walletId) || walletId <= 0) {
+      return json({error:"Select a valid company wallet."},400);
+    }
+
+    if (amountMinor === null) {
+      return json({error:"Enter a valid positive withdrawal amount."},400);
+    }
+
+    if (requestNote.length > 500) {
+      return json({error:"The withdrawal note cannot exceed 500 characters."},400);
+    }
+
+    if (!/^[A-Za-z0-9_-]{16,128}$/.test(idempotencyKey)) {
+      return json({error:"A valid withdrawal request key is required."},400);
+    }
+
+    const wallet = await db.prepare(
+      `SELECT id, currency, available_balance_minor
+       FROM company_wallets
+       WHERE id = ? AND company_id = ?`
+    ).bind(walletId, company.id).first();
+
+    if (!wallet) {
+      return json({error:"Company wallet not found."},404);
+    }
+
+    if (wallet.currency !== currency) {
+      return json({error:"The selected wallet currency does not match."},400);
+    }
+
+    const existing = await db.prepare(
+      `SELECT id, company_id, wallet_id, amount_minor, currency, status,
+              requested_at
+       FROM company_withdrawals
+       WHERE idempotency_key = ?`
+    ).bind(idempotencyKey).first();
+
+    if (existing) {
+      if (
+        existing.company_id !== company.id ||
+        existing.wallet_id !== walletId ||
+        existing.amount_minor !== amountMinor ||
+        existing.currency !== currency
+      ) {
+        return json({error:"This request key was already used for different details."},409);
+      }
+
+      return json({
+        ok:true,
+        duplicate:true,
+        withdrawal:existing
+      });
+    }
+
+    if (wallet.available_balance_minor < amountMinor) {
+      return json({error:"Insufficient available wallet funds."},400);
+    }
+
+    const now = new Date().toISOString();
+
+    await db.prepare(
+      `INSERT INTO company_withdrawals (
+        company_id, wallet_id, amount_minor, currency,
+        status, idempotency_key, request_note, requested_at
+      ) VALUES (?, ?, ?, ?, 'pending', ?, ?, ?)`
+    ).bind(
+      company.id,
+      walletId,
+      amountMinor,
+      currency,
+      idempotencyKey,
+      requestNote || null,
+      now
+    ).run();
+
+    const withdrawal = await db.prepare(
+      `SELECT id, wallet_id, amount_minor, currency, status,
+              request_note, requested_at
+       FROM company_withdrawals
+       WHERE idempotency_key = ? AND company_id = ?`
+    ).bind(idempotencyKey, company.id).first();
+
+    if (!withdrawal) {
+      throw new Error("Withdrawal record could not be retrieved after insertion.");
+    }
+
+    return json({
+      ok:true,
+      message:"Withdrawal request submitted. Funds have been reserved pending administrator review.",
+      withdrawal
+    },201);
+  } catch (error) {
+    console.error("Company withdrawal request failed:",error);
+
+    if (String(error.message || "").toLowerCase().includes("unique")) {
+      return json({error:"This withdrawal request key has already been used. Refresh your withdrawal history."},409);
+    }
+
+    if (
+      String(error.message || "").toLowerCase().includes("withdrawal") ||
+      String(error.message || "").toLowerCase().includes("balance")
+    ) {
+      return json({error:"The withdrawal could not be completed. Check your available balance and try again."},400);
+    }
+
+    return json({error:"Could not submit the withdrawal request."},500);
+  }
 }
 
 if (path === "/api/me" && request.method === "GET") {

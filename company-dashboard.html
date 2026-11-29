@@ -544,6 +544,35 @@ View available and reserved funds across your company's registered currency wall
 <p id="walletMessage" class="wallet-message">
 Loading wallet details...
 </p>
+<div class="wallet-actions">
+<h4>Deposit Funds</h4>
+<p class="panel-description">Deposits are temporarily unavailable while payment-provider verification and integration are completed.</p>
+<button type="button" disabled aria-disabled="true">Deposits Not Yet Available</button>
+</div>
+
+<div class="wallet-actions">
+<h4>Request Withdrawal</h4>
+<form id="withdrawalForm">
+<label for="withdrawWallet">Currency wallet</label>
+<select id="withdrawWallet" required>
+<option value="">Select a wallet</option>
+</select>
+
+<label for="withdrawAmount">Amount</label>
+<input id="withdrawAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Enter amount" required>
+
+<label for="withdrawNote">Request note (optional)</label>
+<textarea id="withdrawNote" maxlength="500" rows="3" placeholder="Add a note for the administrator"></textarea>
+
+<button type="submit" id="withdrawSubmit">Submit Withdrawal Request</button>
+<p id="withdrawalFormMessage" class="wallet-message" role="status" aria-live="polite"></p>
+</form>
+</div>
+
+<div class="wallet-actions">
+<h4>Withdrawal History</h4>
+<div id="withdrawalHistory" class="wallet-list">Loading withdrawal history...</div>
+</div>
 </div>
 
 <div class="panel">
@@ -735,6 +764,22 @@ return;
 }
 
 const wallets = result.wallets || [];
+const walletSelect = document.getElementById("withdrawWallet");
+walletSelect.replaceChildren();
+
+const walletPlaceholder = document.createElement("option");
+walletPlaceholder.value = "";
+walletPlaceholder.textContent = "Select a wallet";
+walletSelect.appendChild(walletPlaceholder);
+
+for (const wallet of wallets) {
+  const option = document.createElement("option");
+  option.value = String(wallet.id);
+  option.dataset.currency = wallet.currency;
+  option.textContent = wallet.currency + " wallet";
+  walletSelect.appendChild(option);
+}
+
 
 if(wallets.length === 0){
 message.textContent = "No company wallets are currently available.";
@@ -809,6 +854,148 @@ message.textContent =
 }
 }
 
+
+function formatWithdrawalHistoryAmount(amountMinor, currency) {
+  const formatter = new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency: currency
+  });
+  const digits = formatter.resolvedOptions().maximumFractionDigits;
+  return formatter.format(Number(amountMinor) / (10 ** digits));
+}
+
+async function loadWithdrawalHistory() {
+  const container = document.getElementById("withdrawalHistory");
+  container.textContent = "Loading withdrawal history...";
+
+  try {
+    const response = await fetch("/api/company/withdrawals", {
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to load withdrawal history.");
+    }
+
+    const withdrawals = result.withdrawals || [];
+
+    if (!withdrawals.length) {
+      container.textContent = "No withdrawal requests yet.";
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+
+    for (const withdrawal of withdrawals) {
+      const item = document.createElement("div");
+      item.className = "wallet-item";
+
+      const heading = document.createElement("h4");
+      heading.textContent = "Withdrawal #" + withdrawal.id;
+      item.appendChild(heading);
+
+      const details = [
+        ["Amount", formatWithdrawalHistoryAmount(
+          withdrawal.amount_minor, withdrawal.currency
+        )],
+        ["Status", withdrawal.status === "approved"
+          ? "Approved — awaiting verified payout"
+          : withdrawal.status],
+        ["Requested", withdrawal.requested_at],
+        ["Request note", withdrawal.request_note],
+        ["Rejection reason", withdrawal.rejection_reason],
+        ["Failure reason", withdrawal.failure_reason]
+      ];
+
+      for (const [label, value] of details) {
+        if (!value) continue;
+        const line = document.createElement("p");
+        line.textContent = label + ": " + value;
+        item.appendChild(line);
+      }
+
+      fragment.appendChild(item);
+    }
+
+    container.replaceChildren(fragment);
+  } catch (error) {
+    container.textContent = error.message;
+  }
+}
+
+let pendingWithdrawalRetry = null;
+
+document.getElementById("withdrawalForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const form = event.currentTarget;
+  const walletSelect = document.getElementById("withdrawWallet");
+  const selectedOption = walletSelect.selectedOptions[0];
+  const amountInput = document.getElementById("withdrawAmount");
+  const noteInput = document.getElementById("withdrawNote");
+  const message = document.getElementById("withdrawalFormMessage");
+  const submit = document.getElementById("withdrawSubmit");
+
+  if (!selectedOption || !selectedOption.value) {
+    message.textContent = "Select a currency wallet.";
+    return;
+  }
+
+  const payload = {
+    walletId: Number(selectedOption.value),
+    currency: selectedOption.dataset.currency,
+    amount: amountInput.value.trim(),
+    requestNote: noteInput.value.trim()
+  };
+
+  const sameRequest = pendingWithdrawalRetry &&
+    JSON.stringify(pendingWithdrawalRetry.payload) === JSON.stringify(payload);
+
+  if (!sameRequest) {
+    pendingWithdrawalRetry = {
+      payload,
+      key: crypto.randomUUID().replaceAll("-", "")
+    };
+  }
+
+  submit.disabled = true;
+  message.textContent = "Submitting withdrawal request...";
+
+  try {
+    const response = await fetch("/api/company/withdrawals", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...payload,
+        idempotencyKey: pendingWithdrawalRetry.key
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.ok) {
+      throw new Error(result.error || "Withdrawal request failed.");
+    }
+
+    pendingWithdrawalRetry = null;
+    form.reset();
+
+    message.textContent = result.message ||
+      "Withdrawal request submitted successfully.";
+
+    await loadWallets();
+    await loadWithdrawalHistory();
+  } catch (error) {
+    message.textContent = error.message +
+      " If you retry without changing the request, the same request key will be reused.";
+  } finally {
+    submit.disabled = false;
+  }
+});
+
 document.getElementById("logoutBtn").addEventListener("click",async()=>{
 try{
 await fetch("/api/logout",{
@@ -821,6 +1008,7 @@ window.location.href = "/login.html";
 });
 
 loadCompany();
+loadWithdrawalHistory();
 </script>
 
 </body>

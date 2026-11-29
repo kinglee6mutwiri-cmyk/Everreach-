@@ -383,7 +383,15 @@ grid-template-columns:1fr;
 </section>
 
 <section class="card">
- <h2>Registered Users</h2>
+ <section class="card">
+<h2>Company Withdrawals</h2>
+<p>Review company withdrawal requests. Approval reserves funds but does not mean payment has been sent.</p>
+<button class="secondary" id="refreshWithdrawals" type="button">Refresh Withdrawals</button>
+<div id="withdrawalMessage" role="status" aria-live="polite"></div>
+<div class="company-list" id="adminWithdrawals">Loading withdrawal requests...</div>
+</section>
+
+<h2>Registered Users</h2>
  <p>Latest registered accounts. Maximum 200 records per request.</p>
 
   <button class="secondary" id="toggleUsers" type="button"

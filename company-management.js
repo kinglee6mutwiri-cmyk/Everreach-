@@ -197,4 +197,169 @@ async function loadCompanies() {
   );
 }
 
+
+function withdrawalText(parent, label, value) {
+  const p = document.createElement("p");
+  p.textContent = label + ": " + (value || "--");
+  parent.appendChild(p);
+}
+
+function formatWithdrawalAmount(amountMinor, currency) {
+  try {
+    const digits = new Intl.NumberFormat("en", {
+      style: "currency",
+      currency
+    }).resolvedOptions().maximumFractionDigits;
+
+    return new Intl.NumberFormat("en", {
+      style: "currency",
+      currency
+    }).format(Number(amountMinor) / (10 ** digits));
+  } catch {
+    return String(amountMinor) + " " + currency + " minor units";
+  }
+}
+
+function createWithdrawalCard(withdrawal) {
+  const card = document.createElement("div");
+  card.className = "company-item";
+
+  const heading = document.createElement("h4");
+  heading.textContent = "Withdrawal #" + withdrawal.id;
+  card.appendChild(heading);
+
+  withdrawalText(card, "Company", withdrawal.display_name || withdrawal.legal_name);
+  withdrawalText(card, "Owner email", withdrawal.owner_email);
+  withdrawalText(card, "Amount", formatWithdrawalAmount(
+    withdrawal.amount_minor,
+    withdrawal.currency
+  ));
+  withdrawalText(card, "Status",
+    withdrawal.status === "approved"
+      ? "Approved — awaiting verified payout"
+      : withdrawal.status
+  );
+  withdrawalText(card, "Requested", withdrawal.requested_at);
+  withdrawalText(card, "Request note", withdrawal.request_note);
+  withdrawalText(card, "Reviewed by", withdrawal.reviewed_by);
+  withdrawalText(card, "Reviewed at", withdrawal.reviewed_at);
+  withdrawalText(card, "Rejection reason", withdrawal.rejection_reason);
+
+  if (withdrawal.status === "pending") {
+    const actions = document.createElement("div");
+    actions.className = "company-actions";
+
+    const approve = document.createElement("button");
+    approve.className = "approve-btn";
+    approve.textContent = "Approve";
+
+    approve.addEventListener("click", async () => {
+      if (!confirm(
+        "Approve withdrawal #" + withdrawal.id +
+        "? Funds will remain reserved. This does not send payment."
+      )) return;
+
+      approve.disabled = true;
+
+      try {
+        const result = await companyRequest(
+          "/api/admin/withdrawals/approve",
+          {
+            method: "POST",
+            body: JSON.stringify({ withdrawalId: withdrawal.id })
+          }
+        );
+
+        alert(result.message);
+        await loadWithdrawals();
+      } catch (error) {
+        alert(error.message);
+        approve.disabled = false;
+      }
+    });
+
+    const reject = document.createElement("button");
+    reject.className = "reject-btn";
+    reject.textContent = "Reject";
+
+    reject.addEventListener("click", async () => {
+      const reason = prompt(
+        "Enter the reason for rejecting withdrawal #" + withdrawal.id + ":"
+      );
+
+      if (reason === null) return;
+
+      if (reason.trim().length < 5 || reason.trim().length > 500) {
+        alert("The rejection reason must contain 5 to 500 characters.");
+        return;
+      }
+
+      reject.disabled = true;
+
+      try {
+        const result = await companyRequest(
+          "/api/admin/withdrawals/reject",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              withdrawalId: withdrawal.id,
+              reason: reason.trim()
+            })
+          }
+        );
+
+        alert(result.message);
+        await loadWithdrawals();
+      } catch (error) {
+        alert(error.message);
+        reject.disabled = false;
+      }
+    });
+
+    actions.append(approve, reject);
+    card.appendChild(actions);
+  }
+
+  return card;
+}
+
+async function loadWithdrawals() {
+  const container = document.getElementById("adminWithdrawals");
+  const message = document.getElementById("withdrawalMessage");
+
+  if (!container || !message) return;
+
+  container.textContent = "Loading withdrawal requests...";
+  message.textContent = "";
+
+  try {
+    const data = await companyRequest("/api/admin/withdrawals");
+    const withdrawals = data.withdrawals || [];
+
+    if (!withdrawals.length) {
+      container.textContent = "No company withdrawal requests yet.";
+      return;
+    }
+
+    const fragment = document.createDocumentFragment();
+
+    withdrawals.forEach(withdrawal => {
+      fragment.appendChild(createWithdrawalCard(withdrawal));
+    });
+
+    container.replaceChildren(fragment);
+    message.textContent = withdrawals.length + " withdrawal request(s) displayed.";
+  } catch (error) {
+    container.textContent = error.message;
+    message.textContent = "Could not load withdrawal requests.";
+  }
+}
+
+const refreshWithdrawalsButton = document.getElementById("refreshWithdrawals");
+
+if (refreshWithdrawalsButton) {
+  refreshWithdrawalsButton.addEventListener("click", loadWithdrawals);
+}
+
 loadCompanies();
+loadWithdrawals();
