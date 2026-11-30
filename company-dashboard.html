@@ -50,15 +50,18 @@ gap:13px;
 }
 
 .logo{
-width:40px;
-height:40px;
+width:44px;
+height:44px;
 border:1px solid var(--gold);
+border-radius:10px;
 color:var(--gold);
+background:linear-gradient(145deg,rgba(212,175,55,.15),rgba(212,175,55,.03));
 display:flex;
 align-items:center;
 justify-content:center;
 font-size:21px;
 font-weight:bold;
+box-shadow:0 0 18px rgba(212,175,55,.08);
 }
 
 .brand h1{
@@ -74,18 +77,21 @@ margin-top:5px;
 }
 
 .logout{
-border:1px solid var(--border);
-background:transparent;
+border:1px solid rgba(212,175,55,.35);
+background:rgba(212,175,55,.06);
 color:var(--text);
-padding:10px 17px;
-border-radius:7px;
+padding:11px 19px;
+border-radius:8px;
 cursor:pointer;
 font-size:12px;
+font-weight:600;
+transition:background .2s,border-color .2s,transform .2s;
 }
-
 .logout:hover{
+background:rgba(212,175,55,.14);
 border-color:var(--gold);
 color:var(--gold);
+transform:translateY(-1px);
 }
 
 main{
@@ -98,6 +104,26 @@ flex:1;
 
 .welcome{
 margin-bottom:30px;
+padding:25px;
+border:1px solid rgba(212,175,55,.16);
+border-radius:12px;
+background:radial-gradient(ellipse at top right,rgba(212,175,55,.09),transparent 55%),linear-gradient(145deg,#15232E,#101923);
+}
+.company-heading h2{
+letter-spacing:.3px;
+}
+.overview-card{
+background:linear-gradient(145deg,#182632,#121C26);
+box-shadow:0 8px 22px rgba(0,0,0,.12);
+}
+.overview-icon{
+border:1px solid rgba(212,175,55,.15);
+}
+.overview-arrow{
+transition:transform .2s;
+}
+.overview-card:hover .overview-arrow{
+transform:translateX(4px);
 }
 
 .welcome small{
@@ -120,6 +146,18 @@ font-size:28px;
 font-weight:600;
 overflow-wrap:anywhere;
 }
+
+.company-heading h2{
+line-height:1.25;
+text-shadow:0 2px 12px rgba(212,175,55,.08);
+}
+
+.status{
+min-height:27px;
+border-radius:20px;
+padding:6px 13px;
+}
+
 
 .status{
 display:inline-flex;
@@ -192,6 +230,40 @@ transition:border-color .2s,transform .2s;
 border-color:rgba(212,175,55,.45);
 transform:translateY(-2px);
 }
+
+.overview-card{
+position:relative;
+overflow:hidden;
+}
+
+.overview-card::before{
+content:"";
+position:absolute;
+top:0;
+left:0;
+width:100%;
+height:2px;
+background:linear-gradient(90deg,transparent,rgba(212,175,55,.55),transparent);
+opacity:.65;
+}
+
+.overview-card:hover{
+box-shadow:0 12px 28px rgba(0,0,0,.2);
+}
+
+.overview-icon{
+width:43px;
+height:43px;
+border-radius:11px;
+background:linear-gradient(145deg,rgba(212,175,55,.16),rgba(212,175,55,.04));
+transition:transform .2s,background .2s;
+}
+
+.overview-card:hover .overview-icon{
+transform:scale(1.06);
+background:rgba(212,175,55,.19);
+}
+
 
 .overview-top{
 display:flex;
@@ -272,10 +344,17 @@ gap:12px;
 }
 
 .wallet-item{
-background:var(--inner);
-border:1px solid var(--border);
-border-radius:8px;
-padding:16px;
+background:linear-gradient(145deg,#1A2A36,#14212B);
+border:1px solid rgba(212,175,55,.14);
+border-radius:11px;
+padding:19px;
+transition:border-color .2s,transform .2s,box-shadow .2s;
+}
+
+.wallet-item:hover{
+border-color:rgba(212,175,55,.4);
+transform:translateY(-2px);
+box-shadow:0 9px 22px rgba(0,0,0,.16);
 }
 
 .wallet-item h4{
@@ -304,8 +383,10 @@ margin-bottom:8px;
 
 .wallet-balance strong{
 display:block;
-font-size:14px;
-font-weight:600;
+font-size:16px;
+font-weight:700;
+color:#F4F5F6;
+letter-spacing:.2px;
 overflow-wrap:anywhere;
 }
 
@@ -316,6 +397,89 @@ color:var(--muted);
 margin-top:14px;
 }
 
+
+.wallet-actions{
+background:linear-gradient(145deg,#182632,#121C26);
+border:1px solid rgba(212,175,55,.16);
+border-radius:11px;
+padding:20px;
+margin-top:18px;
+}
+.wallet-actions h4{
+color:var(--gold);
+font-size:12px;
+font-weight:700;
+letter-spacing:1.2px;
+margin-bottom:13px;
+}
+.wallet-actions form{
+display:flex;
+flex-direction:column;
+gap:10px;
+}
+.wallet-actions label{
+color:var(--muted);
+font-size:11px;
+font-weight:600;
+margin-top:5px;
+}
+.wallet-actions input,
+.wallet-actions select,
+.wallet-actions textarea{
+width:100%;
+min-width:0;
+background:#0B1219;
+border:1px solid rgba(255,255,255,.12);
+border-radius:7px;
+padding:12px 13px;
+color:var(--text);
+font:inherit;
+font-size:12px;
+outline:none;
+}
+.wallet-actions input:focus,
+.wallet-actions select:focus,
+.wallet-actions textarea:focus{
+border-color:var(--gold);
+box-shadow:0 0 0 3px rgba(212,175,55,.09);
+}
+.wallet-actions textarea{
+resize:vertical;
+line-height:1.6;
+}
+.wallet-actions button{
+width:100%;
+min-height:43px;
+border:1px solid var(--gold);
+border-radius:7px;
+background:linear-gradient(135deg,#D4AF37,#A98524);
+color:#101820;
+font-size:12px;
+font-weight:700;
+cursor:pointer;
+transition:filter .2s,transform .2s;
+}
+.wallet-actions button:hover:not(:disabled){
+filter:brightness(1.12);
+transform:translateY(-1px);
+}
+.wallet-actions button:disabled{
+opacity:.55;
+cursor:not-allowed;
+}
+.wallet-actions .wallet-message{
+overflow-wrap:anywhere;
+}
+#withdrawalHistory .wallet-item{
+border-left:3px solid var(--gold);
+}
+#withdrawalHistory .wallet-item p{
+color:var(--muted);
+font-size:11px;
+line-height:1.8;
+overflow-wrap:anywhere;
+}
+
 .profile{
 display:grid;
 grid-template-columns:1fr 1fr;
@@ -323,19 +487,33 @@ column-gap:20px;
 row-gap:22px;
 }
 
+.profile{
+gap:13px;
+}
 .detail{
 min-width:0;
+background:linear-gradient(145deg,#182632,#121C26);
+border:1px solid rgba(212,175,55,.13);
+border-radius:8px;
+padding:15px;
+transition:border-color .2s,transform .2s;
 }
-
+.detail:hover{
+border-color:rgba(212,175,55,.42);
+transform:translateY(-2px);
+}
 .detail small{
 display:block;
 color:var(--muted);
 font-size:10px;
+letter-spacing:.5px;
 margin-bottom:7px;
 }
 
 .detail strong{
 display:block;
+margin-top:5px;
+color:#FAF6FB;
 font-size:12px;
 font-weight:500;
 line-height:1.6;
@@ -388,8 +566,19 @@ main{
 padding:27px 16px;
 }
 
+.company-heading{
+align-items:flex-start;
+gap:9px;
+}
+
 .company-heading h2{
 font-size:23px;
+line-height:1.3;
+min-width:0;
+}
+
+.status{
+flex-shrink:0;
 }
 
 .overview-grid{
@@ -398,8 +587,8 @@ gap:11px;
 }
 
 .overview-card{
-min-height:88px;
-padding:16px;
+min-height:96px;
+padding:17px;
 flex-direction:row;
 align-items:center;
 justify-content:space-between;
@@ -430,6 +619,21 @@ gap:15px;
 .panel{
 padding:19px;
 }
+.wallet-actions{
+padding:16px;
+}
+.wallet-actions input,
+.wallet-actions select,
+.wallet-actions textarea{
+font-size:14px;
+padding:13px;
+}
+.wallet-actions button{
+min-height:46px;
+}
+.wallet-item{
+padding:14px;
+}
 }
 
 @media(max-width:380px){
@@ -443,6 +647,23 @@ gap:8px;
 
 .wallet-balance strong{
 font-size:12px;
+overflow-wrap:anywhere;
+}
+
+.company-heading h2{
+font-size:21px;
+}
+
+.welcome{
+padding:19px;
+}
+
+.panel{
+padding:16px;
+}
+
+.detail{
+padding:12px;
 }
 }
 </style>
