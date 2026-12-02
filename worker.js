@@ -1198,7 +1198,71 @@ if (path === "/api/me" && request.method === "GET") {
         }
     }
 
-    return json({error:"API route not found."},404);
+
+if (path === "/api/admin/paypal/test" && request.method === "GET") {
+const access = await requireAdmin(request, db);
+if (!access.authorized) return access.response;
+
+const clientId = env.PAYPAL_CLIENT_ID;
+const clientSecret = env.PAYPAL_CLIENT_SECRET;
+const environment = String(env.PAYPAL_ENVIRONMENT || "live").toLowerCase();
+
+if (!clientId || !clientSecret) {
+return json({connected:false,error:"PayPal credentials are missing."},500);
+}
+
+let paypalBase;
+
+if (environment === "live") {
+paypalBase = "https://api-m.paypal.com";
+} else if (environment === "sandbox") {
+paypalBase = "https://api-m.sandbox.paypal.com";
+} else {
+return json({connected:false,error:"Invalid PayPal environment."},500);
+}
+
+try {
+const credentials = btoa(clientId + ":" + clientSecret);
+
+const response = await fetch(paypalBase + "/v1/oauth2/token", {
+method:"POST",
+headers:{
+"Authorization":"Basic " + credentials,
+"Content-Type":"application/x-www-form-urlencoded"
+},
+body:"grant_type=client_credentials"
+});
+
+if (!response.ok) {
+await logActivity(db, access.user.email, access.user.email, "paypal_connection_failed", "PayPal OAuth authentication failed");
+return json({
+connected:false,
+environment,
+error:"PayPal did not accept the API credentials."
+},502);
+}
+
+const data = await response.json();
+
+if (!data.access_token) {
+return json({connected:false,error:"PayPal returned an invalid authentication response."},502);
+}
+
+await logActivity(db, access.user.email, access.user.email, "paypal_connection_success", "PayPal API credentials verified");
+
+return json({
+connected:true,
+environment,
+message:"PayPal connection successful. No payment was made."
+});
+
+} catch (error) {
+console.error("PayPal connection test failed:", error);
+return json({connected:false,error:"Could not connect to PayPal."},502);
+}
+}
+
+return json({error:"API route not found."},404);
 }
 
 export default {
