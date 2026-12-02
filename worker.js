@@ -1262,6 +1262,187 @@ return json({connected:false,error:"Could not connect to PayPal."},502);
 }
 }
 
+
+if (path === "/api/company/campaigns" && request.method === "GET") {
+try {
+const user = await getUser(request, db);
+
+if (!user || user.role !== "company") {
+return json({error:"Company account access required."},403);
+}
+
+const company = await db.prepare(
+"SELECT id, verification_status FROM companies WHERE owner_email = ?"
+).bind(user.email).first();
+
+if (!company) {
+return json({error:"Company profile not found."},404);
+}
+
+if (company.verification_status !== "approved") {
+return json({error:"Your company account is not approved."},403);
+}
+
+const result = await db.prepare(
+"SELECT id, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, status, rejection_reason, starts_at, ends_at, created_at, updated_at FROM campaigns WHERE company_id = ? ORDER BY updated_at DESC LIMIT 100"
+).bind(company.id).all();
+
+return json({
+ok:true,
+campaigns:result.results || []
+});
+} catch (error) {
+console.error("Company campaign retrieval failed:",error);
+return json({error:"Could not retrieve campaigns."},500);
+}
+}
+
+if (path === "/api/company/campaigns" && request.method === "POST") {
+try {
+const user = await getUser(request, db);
+
+if (!user || user.role !== "company") {
+return json({error:"Company account access required."},403);
+}
+
+const company = await db.prepare(
+"SELECT id, verification_status FROM companies WHERE owner_email = ?"
+).bind(user.email).first();
+
+if (!company) {
+return json({error:"Company profile not found."},404);
+}
+
+if (company.verification_status !== "approved") {
+return json({error:"Your company account is not approved."},403);
+}
+
+let body;
+try {
+body = await request.json();
+} catch {
+return json({error:"Invalid request body."},400);
+}
+
+if (!body || typeof body !== "object" || Array.isArray(body)) {
+return json({error:"Invalid campaign details."},400);
+}
+
+const title = String(body.title || "").trim();
+const description = String(body.description || "").trim();
+const instructions = String(body.instructions || "").trim();
+const targetUrl = String(body.targetUrl || "").trim();
+const currency = String(body.currency || "").trim().toUpperCase();
+const maxCompletions = Number(body.maxCompletions);
+const rewardMinor = parseMoneyToMinorUnits(body.rewardPerCompletion, currency);
+
+if (!title || title.length > 120) {
+return json({error:"Campaign title is required and must not exceed 120 characters."},400);
+}
+
+if (!description || description.length > 5000) {
+return json({error:"Campaign description is required and must not exceed 5000 characters."},400);
+}
+
+if (!instructions || instructions.length > 5000) {
+return json({error:"Campaign instructions are required and must not exceed 5000 characters."},400);
+}
+
+if (!/^[A-Z]{3}$/.test(currency) || !getCurrency(currency)) {
+return json({error:"Select a supported three-letter currency."},400);
+}
+
+if (rewardMinor === null) {
+return json({error:"Enter a valid positive reward amount."},400);
+}
+
+if (!Number.isSafeInteger(maxCompletions) || maxCompletions < 1 || maxCompletions > 1000000) {
+return json({error:"Maximum completions must be between 1 and 1,000,000."},400);
+}
+
+const totalBudgetMinor = rewardMinor * maxCompletions;
+
+if (!Number.isSafeInteger(totalBudgetMinor) || totalBudgetMinor <= 0) {
+return json({error:"The calculated campaign budget is too large."},400);
+}
+
+if (targetUrl.length > 2048) {
+return json({error:"The target URL is too long."},400);
+}
+
+if (targetUrl) {
+try {
+const parsedUrl = new URL(targetUrl);
+if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+return json({error:"The target URL must use HTTP or HTTPS."},400);
+}
+} catch {
+return json({error:"Enter a valid target URL."},400);
+}
+}
+
+const normalizeDate = value => {
+if (value === undefined || value === null || value === "") return null;
+const date = new Date(value);
+if (Number.isNaN(date.getTime())) return undefined;
+return date.toISOString();
+};
+
+const startsAt = normalizeDate(body.startsAt);
+const endsAt = normalizeDate(body.endsAt);
+
+if (startsAt === undefined || endsAt === undefined) {
+return json({error:"Enter valid campaign start and end dates."},400);
+}
+
+if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) {
+return json({error:"The campaign end date must be after its start date."},400);
+}
+
+const now = new Date().toISOString();
+
+const result = await db.prepare(
+"INSERT INTO campaigns (company_id, created_by, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, status, starts_at, ends_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?)"
+).bind(
+company.id,
+user.email,
+title,
+description,
+instructions,
+targetUrl || null,
+currency,
+totalBudgetMinor,
+rewardMinor,
+maxCompletions,
+startsAt,
+endsAt,
+now,
+now
+).run();
+
+const campaignId = result.meta && result.meta.last_row_id;
+
+if (!Number.isSafeInteger(campaignId)) {
+console.error("Campaign insert returned no valid ID.");
+return json({error:"Campaign may have been saved, but its confirmation could not be retrieved. Refresh your campaign list before retrying."},500);
+}
+
+const campaign = await db.prepare(
+"SELECT id, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, status, starts_at, ends_at, created_at, updated_at FROM campaigns WHERE id = ? AND company_id = ?"
+).bind(campaignId, company.id).first();
+
+return json({
+ok:true,
+message:"Campaign saved as a draft. No payment has been made and it has not been submitted for review.",
+campaign
+},201);
+
+} catch (error) {
+console.error("Company campaign creation failed:",error);
+return json({error:"Could not save the campaign."},500);
+}
+}
+
 return json({error:"API route not found."},404);
 }
 
