@@ -28,3 +28,7 @@ enabled = false
 
 [triggers]
 crons = ["*/15 * * * *"]
+
+[vars]
+PAYPAL_CLIENT_ID = "BAAv3am5jZ67A8i-NEBHcxInlEFdmFDpoPHU5Vxg0wu8nBpCjFAeCtRYGN5dUINwro_nKgxhtaIJKsFHls"
+PAYPAL_ENVIRONMENT = "live"
