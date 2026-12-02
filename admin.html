@@ -345,6 +345,14 @@ grid-template-columns:1fr;
 </div>
 </section>
 
+<section class="card" id="paypalConnectionCard">
+<h2>PayPal Business Connection</h2>
+<p id="paypalConnectionStatus">Connection status has not been checked.</p>
+<p id="paypalConnectionEnvironment">Environment: Live</p>
+<button class="secondary" id="testPayPalConnection" type="button">Test PayPal Connection</button>
+<p id="paypalConnectionMessage" role="status" aria-live="polite"></p>
+</section>
+
 <section class="card">
 <h2>Company Management Center</h2>
 <p>Review applications and manage the verification status of registered companies.</p>
@@ -474,6 +482,7 @@ async function loadAdmin(){
   statusEl.textContent="Administrator access verified.";
 
   await loadUsers();
+ await testPayPalConnection();
 
  }catch(error){
   statusEl.textContent=error.message;
@@ -860,6 +869,48 @@ document.querySelectorAll("[data-company-tab]").forEach(button => {
     });
   });
 });
+
+
+async function testPayPalConnection(){
+const status=document.getElementById("paypalConnectionStatus");
+const environment=document.getElementById("paypalConnectionEnvironment");
+const message=document.getElementById("paypalConnectionMessage");
+const button=document.getElementById("testPayPalConnection");
+
+button.disabled=true;
+button.textContent="Checking PayPal...";
+status.textContent="Checking secure PayPal connection...";
+message.textContent="";
+
+try{
+const response=await fetch("/api/admin/paypal/test",{
+method:"GET",
+credentials:"same-origin",
+cache:"no-store"
+});
+const data=await response.json();
+
+if(!response.ok || !data.connected){
+status.textContent="Disconnected";
+environment.textContent="Environment: "+(data.environment||"Live");
+message.textContent=data.error||"PayPal connection could not be verified.";
+return;
+}
+
+status.textContent="Connected";
+environment.textContent="Environment: "+String(data.environment||"").toUpperCase();
+message.textContent="PayPal connection verified. No payment was made.";
+}catch(error){
+status.textContent="Connection check failed";
+message.textContent="Unable to contact the PayPal connection test.";
+}finally{
+button.disabled=false;
+button.textContent="Test PayPal Connection";
+}
+}
+
+document.getElementById("testPayPalConnection").addEventListener("click",testPayPalConnection);
+
 
 loadAdmin();
 </script>
