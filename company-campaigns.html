@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0B1219">
+<title>Campaign Management | EVERREACH</title>
+<style>
+
+*{
+box-sizing:border-box;
+margin:0;
+padding:0;
+}
+
+:root{
+--bg:#0B1219;
+--panel:#121C26;
+--inner:#182430;
+--gold:#D4AF37;
+--text:#F4F6F8;
+--muted:#9BAAB8;
+--border:rgba(255,255,255,.08);
+--green:#35C98A;
+}
+
+body{
+font-family:Arial,Helvetica,sans-serif;
+background:var(--bg);
+color:var(--text);
+min-height:100vh;
+display:flex;
+flex-direction:column;
+}
+
+header{
+min-height:76px;
+padding:0 5%;
+display:flex;
+align-items:center;
+justify-content:space-between;
+border-bottom:1px solid var(--border);
+background:#0E1720;
+}
+
+.brand{
+display:flex;
+align-items:center;
+gap:13px;
+}
+
+.logo{
+width:44px;
+height:44px;
+border:1px solid var(--gold);
+border-radius:10px;
+color:var(--gold);
+background:linear-gradient(145deg,rgba(212,175,55,.15),rgba(212,175,55,.03));
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:21px;
+font-weight:bold;
+box-shadow:0 0 18px rgba(212,175,55,.08);
+}
+
+.brand h1{
+font-size:17px;
+letter-spacing:3px;
+}
+
+.brand p{
+font-size:9px;
+color:var(--muted);
+letter-spacing:1.5px;
+margin-top:5px;
+}
+
+.logout{
+border:1px solid rgba(212,175,55,.35);
+background:rgba(212,175,55,.06);
+color:var(--text);
+padding:11px 19px;
+border-radius:8px;
+cursor:pointer;
+font-size:12px;
+font-weight:600;
+transition:background .2s,border-color .2s,transform .2s;
+}
+.logout:hover{
+background:rgba(212,175,55,.14);
+border-color:var(--gold);
+color:var(--gold);
+transform:translateY(-1px);
+}
+
+main{
+width:100%;
+max-width:1180px;
+margin:0 auto;
+padding:36px 24px;
+flex:1;
+}
+
+.welcome{
+margin-bottom:30px;
+padding:25px;
+border:1px solid rgba(212,175,55,.16);
+border-radius:12px;
+background:radial-gradient(ellipse at top right,rgba(212,175,55,.09),transparent 55%),linear-gradient(145deg,#15232E,#101923);
+}
+.company-heading h2{
+letter-spacing:.3px;
+}
+.overview-card{
+background:linear-gradient(145deg,#182632,#121C26);
+box-shadow:0 8px 22px rgba(0,0,0,.12);
+}
+.overview-icon{
+border:1px solid rgba(212,175,55,.15);
+}
+.overview-arrow{
+transition:transform .2s;
+}
+.overview-card:hover .overview-arrow{
+transform:translateX(4px);
+}
+
+.welcome small{
+color:var(--gold);
+letter-spacing:2px;
+font-size:10px;
+font-weight:bold;
+}
+
+.company-heading{
+display:flex;
+align-items:center;
+flex-wrap:wrap;
+gap:12px;
+margin:11px 0;
+}
+
+.company-heading h2{
+font-size:28px;
+font-weight:600;
+overflow-wrap:anywhere;
+}
+
+.company-heading h2{
+line-height:1.25;
+text-shadow:0 2px 12px rgba(212,175,55,.08);
+}
+
+.status{
+min-height:27px;
+border-radius:20px;
+padding:6px 13px;
+}
+
+
+.status{
+display:inline-flex;
+align-items:center;
+padding:6px 11px;
+border-radius:5px;
+font-size:10px;
+font-weight:bold;
+letter-spacing:1px;
+background:#263442;
+color:#D5DEE6;
+}
+
+.status.approved{
+background:rgba(53,201,138,.14);
+color:var(--green);
+border:1px solid rgba(53,201,138,.25);
+}
+
+.status.rejected,
+.status.suspended{
+background:rgba(239,83,100,.12);
+color:#FF8995;
+border:1px solid rgba(239,83,100,.2);
+}
+
+.welcome p{
+color:var(--muted);
+font-size:13px;
+line-height:1.7;
+}
+
+.error{
+display:none;
+background:#3A2028;
+color:#FFB8C1;
+border:1px solid rgba(255,120,140,.2);
+padding:14px;
+border-radius:8px;
+font-size:13px;
+margin-bottom:20px;
+}
+
+.section-title{
+font-size:16px;
+font-weight:600;
+margin-bottom:15px;
+}
+
+.overview-grid{
+display:grid;
+grid-template-columns:repeat(3,minmax(0,1fr));
+gap:16px;
+margin-bottom:30px;
+}
+
+.overview-card{
+min-height:160px;
+background:var(--panel);
+border:1px solid var(--border);
+border-radius:10px;
+padding:21px;
+display:flex;
+flex-direction:column;
+justify-content:space-between;
+transition:border-color .2s,transform .2s;
+}
+
+.overview-card:hover{
+border-color:rgba(212,175,55,.45);
+transform:translateY(-2px);
+}
+
+.overview-card{
+position:relative;
+overflow:hidden;
+}
+
+.overview-card::before{
+content:"";
+position:absolute;
+top:0;
+left:0;
+width:100%;
+height:2px;
+background:linear-gradient(90deg,transparent,rgba(212,175,55,.55),transparent);
+opacity:.65;
+}
+
+.overview-card:hover{
+box-shadow:0 12px 28px rgba(0,0,0,.2);
+}
+
+.overview-icon{
+width:43px;
+height:43px;
+border-radius:11px;
+background:linear-gradient(145deg,rgba(212,175,55,.16),rgba(212,175,55,.04));
+transition:transform .2s,background .2s;
+}
+
+.overview-card:hover .overview-icon{
+transform:scale(1.06);
+background:rgba(212,175,55,.19);
+}
+
+
+.overview-top{
+display:flex;
+align-items:center;
+justify-content:space-between;
+}
+
+.overview-icon{
+width:39px;
+height:39px;
+border-radius:8px;
+background:rgba(212,175,55,.10);
+color:var(--gold);
+display:flex;
+align-items:center;
+justify-content:center;
+}
+
+.overview-icon svg{
+width:21px;
+height:21px;
+fill:none;
+stroke:currentColor;
+stroke-width:1.7;
+stroke-linecap:round;
+stroke-linejoin:round;
+}
+
+.overview-arrow{
+color:var(--gold);
+font-size:21px;
+}
+
+.overview-card h3{
+font-size:14px;
+margin-top:18px;
+margin-bottom:7px;
+}
+
+.overview-card p{
+font-size:11px;
+color:var(--muted);
+line-height:1.6;
+}
+
+.account-grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:18px;
+align-items:stretch;
+}
+
+.panel{
+background:var(--panel);
+border:1px solid var(--border);
+border-radius:10px;
+padding:23px;
+min-width:0;
+}
+
+.panel-heading{
+font-size:16px;
+font-weight:600;
+margin-bottom:8px;
+}
+
+.panel-description{
+font-size:11px;
+line-height:1.7;
+color:var(--muted);
+margin-bottom:19px;
+}
+
+.profile{
+display:grid;
+grid-template-columns:1fr 1fr;
+column-gap:20px;
+row-gap:22px;
+}
+
+.profile{
+gap:13px;
+}
+.detail{
+min-width:0;
+background:linear-gradient(145deg,#182632,#121C26);
+border:1px solid rgba(212,175,55,.13);
+border-radius:8px;
+padding:15px;
+transition:border-color .2s,transform .2s;
+}
+.detail:hover{
+border-color:rgba(212,175,55,.42);
+transform:translateY(-2px);
+}
+.detail small{
+display:block;
+color:var(--muted);
+font-size:10px;
+letter-spacing:.5px;
+margin-bottom:7px;
+}
+
+.detail strong{
+display:block;
+margin-top:5px;
+color:#FAF6FB;
+font-size:12px;
+font-weight:500;
+line-height:1.6;
+overflow-wrap:anywhere;
+}
+
+footer{
+border-top:1px solid var(--border);
+text-align:center;
+padding:23px 16px;
+color:#81909E;
+font-size:10px;
+line-height:1.9;
+}
+
+footer .disclaimer{
+color:var(--muted);
+margin-bottom:5px;
+}
+
+footer .copyright{
+color:#687887;
+}
+
+@media(max-width:760px){
+header{
+min-height:68px;
+padding:0 17px;
+}
+
+.brand h1{
+font-size:15px;
+}
+
+.brand p{
+font-size:8px;
+}
+
+.logo{
+width:36px;
+height:36px;
+}
+
+.logout{
+padding:9px 12px;
+font-size:11px;
+}
+
+main{
+padding:27px 16px;
+}
+
+.company-heading{
+align-items:flex-start;
+gap:9px;
+}
+
+.company-heading h2{
+font-size:23px;
+line-height:1.3;
+min-width:0;
+}
+
+.status{
+flex-shrink:0;
+}
+
+.overview-grid{
+grid-template-columns:1fr;
+gap:11px;
+}
+
+.overview-card{
+min-height:96px;
+padding:17px;
+flex-direction:row;
+align-items:center;
+justify-content:space-between;
+gap:14px;
+}
+
+.overview-top{
+flex:0 0 auto;
+}
+
+.overview-card h3{
+margin:0 0 5px;
+}
+
+.overview-card p{
+max-width:260px;
+}
+
+.overview-arrow{
+margin-left:auto;
+}
+
+.account-grid{
+grid-template-columns:1fr;
+gap:15px;
+}
+
+.panel{
+padding:19px;
+}
+.wallet-actions{
+padding:16px;
+}
+.wallet-actions input,
+.wallet-actions select,
+.wallet-actions textarea{
+font-size:14px;
+padding:13px;
+}
+.wallet-actions button{
+min-height:46px;
+}
+.wallet-item{
+padding:14px;
+}
+}
+
+@media(max-width:380px){
+.profile{
+column-gap:12px;
+}
+
+.wallet-balances{
+gap:8px;
+}
+
+.wallet-balance strong{
+font-size:12px;
+overflow-wrap:anywhere;
+}
+
+.company-heading h2{
+font-size:21px;
+}
+
+.welcome{
+padding:19px;
+}
+
+.panel{
+padding:16px;
+}
+
+.detail{
+padding:12px;
+}
+}
+
+/* Campaign management */
+.campaign-panel{
+background:var(--panel);
+border:1px solid var(--border);
+border-radius:10px;
+padding:22px;
+margin-bottom:25px;
+}
+.campaign-panel h3{
+font-size:17px;
+margin-bottom:8px;
+}
+.campaign-panel .campaign-intro{
+color:var(--muted);
+font-size:13px;
+line-height:1.6;
+margin-bottom:20px;
+}
+.campaign-layout{
+display:grid;
+grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+gap:22px;
+}
+.campaign-fields{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:14px;
+}
+.campaign-field{
+display:flex;
+flex-direction:column;
+gap:7px;
+min-width:0;
+}
+.campaign-field.full{
+grid-column:1/-1;
+}
+.campaign-field label{
+font-size:12px;
+color:var(--muted);
+}
+.campaign-field input,
+.campaign-field select,
+.campaign-field textarea{
+width:100%;
+min-width:0;
+background:var(--background,#101820);
+color:inherit;
+border:1px solid var(--border);
+border-radius:7px;
+padding:12px;
+font:inherit;
+font-size:13px;
+}
+.campaign-field textarea{
+min-height:95px;
+resize:vertical;
+}
+.campaign-button{
+border:0;
+border-radius:7px;
+padding:13px 17px;
+background:var(--gold);
+color:#171717;
+font-weight:700;
+cursor:pointer;
+}
+.campaign-button:disabled{
+opacity:.6;
+cursor:not-allowed;
+}
+.campaign-message{
+display:none;
+font-size:13px;
+margin:12px 0;
+line-height:1.6;
+}
+.campaign-saved{
+border-left:1px solid var(--border);
+padding-left:20px;
+min-width:0;
+}
+.campaign-saved-header{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:10px;
+margin-bottom:15px;
+}
+.campaign-saved-header h4{
+font-size:14px;
+}
+.campaign-item{
+border:1px solid var(--border);
+border-radius:8px;
+padding:14px;
+margin-bottom:12px;
+overflow-wrap:anywhere;
+}
+.campaign-item h4{
+font-size:14px;
+margin-bottom:8px;
+}
+.campaign-item p{
+font-size:12px;
+line-height:1.6;
+color:var(--muted);
+margin-top:5px;
+}
+@media(max-width:760px){
+.campaign-panel{padding:17px;}
+.campaign-layout{grid-template-columns:1fr;}
+.campaign-saved{
+border-left:0;
+border-top:1px solid var(--border);
+padding:20px 0 0;
+}
+.campaign-fields{grid-template-columns:1fr;}
+.campaign-field.full{grid-column:auto;}
+}
+
+
+.campaign-page-main{
+width:100%;
+max-width:1320px;
+margin:0 auto;
+padding:30px 24px;
+flex:1;
+}
+.campaign-page-heading{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:16px;
+margin-bottom:24px;
+}
+.campaign-page-heading h2{
+font-size:23px;
+margin-bottom:7px;
+}
+.campaign-page-heading p{
+color:var(--muted);
+font-size:13px;
+}
+.close-page{
+width:42px;
+height:42px;
+display:flex;
+align-items:center;
+justify-content:center;
+border:1px solid var(--border);
+border-radius:9px;
+color:var(--text);
+font-size:25px;
+text-decoration:none;
+}
+.close-page:hover{
+border-color:var(--gold);
+color:var(--gold);
+}
+.campaign-page-grid{
+display:grid;
+grid-template-columns:minmax(0,65fr) minmax(280px,35fr);
+gap:22px;
+align-items:start;
+}
+.campaign-page-card{
+background:var(--panel);
+border:1px solid var(--border);
+border-radius:12px;
+padding:22px;
+margin-bottom:18px;
+min-width:0;
+}
+.campaign-page-card h3{
+font-size:16px;
+margin-bottom:8px;
+}
+.campaign-page-card .campaign-intro{
+font-size:13px;
+color:var(--muted);
+line-height:1.6;
+margin-bottom:20px;
+}
+.campaign-step-title{
+font-size:12px;
+letter-spacing:1.2px;
+color:var(--gold);
+margin:10px 0 17px;
+}
+.campaign-actions{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+margin-top:20px;
+}
+.campaign-secondary{
+background:transparent;
+color:var(--text);
+border:1px solid var(--border);
+}
+.campaign-launch:disabled{
+opacity:.45;
+cursor:not-allowed;
+}
+.campaign-summary-status{
+display:inline-block;
+font-size:10px;
+letter-spacing:1px;
+padding:7px 10px;
+border:1px solid rgba(212,175,55,.35);
+border-radius:20px;
+color:var(--gold);
+margin-bottom:18px;
+}
+.campaign-total-label{
+font-size:12px;
+color:var(--muted);
+}
+.campaign-total{
+font-size:27px;
+font-weight:700;
+margin:8px 0 14px;
+overflow-wrap:anywhere;
+}
+.campaign-note{
+font-size:12px;
+line-height:1.6;
+color:var(--muted);
+}
+.campaign-company-details{
+display:grid;
+gap:14px;
+margin-top:17px;
+}
+.campaign-company-details div{
+display:flex;
+flex-direction:column;
+gap:5px;
+}
+.campaign-company-details small{
+color:var(--muted);
+font-size:11px;
+}
+.campaign-company-details strong{
+font-size:13px;
+overflow-wrap:anywhere;
+}
+.campaign-saved{
+border:0;
+padding:0;
+}
+@media(max-width:850px){
+.campaign-page-grid{grid-template-columns:1fr;}
+}
+@media(max-width:600px){
+.campaign-page-main{padding:22px 15px;}
+.campaign-page-card{padding:17px;}
+.campaign-page-heading h2{font-size:19px;}
+.campaign-actions{flex-direction:column;}
+.campaign-actions button{width:100%;}
+}
+
+</style>
+</head>
+<body>
+<header>
+<div class="brand">
+<div class="logo">E</div>
+<div>
+<h1>EVERREACH</h1>
+<p>BUSINESS CONTROL CENTRE</p>
+</div>
+</div>
+<a class="close-page" href="/company-dashboard.html" aria-label="Return to company dashboard" title="Back to company dashboard">×</a>
+</header>
+
+<main class="campaign-page-main">
+<div class="campaign-page-heading">
+<div>
+<h2>Campaign Management</h2>
+<p>Create, configure and manage your company campaigns.</p>
+</div>
+</div>
+
+<div id="campaignMessage" class="campaign-message" role="status" aria-live="polite"></div>
+
+<div class="campaign-page-grid">
+<section class="campaign-page-card">
+<h3>Campaign Setup</h3>
+<p class="campaign-intro">Complete the campaign details and scheduling. You can save your progress as a draft.</p>
+
+<form id="campaignForm">
+<div class="campaign-step-title">STEP 1: CAMPAIGN DETAILS</div>
+<div class="campaign-fields">
+<div class="campaign-field full">
+<label for="campaignTitle">Campaign title</label>
+<input id="campaignTitle" type="text" maxlength="120" placeholder="e.g., Summer Brand Awareness" required>
+</div>
+<div class="campaign-field full">
+<label for="campaignDescription">Campaign description</label>
+<textarea id="campaignDescription" maxlength="5000" placeholder="Describe your campaign goals..." required></textarea>
+</div>
+<div class="campaign-field full">
+<label for="campaignInstructions">Participant instructions</label>
+<textarea id="campaignInstructions" maxlength="5000" placeholder="Explain what participants must do..." required></textarea>
+</div>
+<div class="campaign-field full">
+<label for="campaignTargetUrl">Target website URL (optional)</label>
+<input id="campaignTargetUrl" type="url" maxlength="2048" placeholder="https://example.com">
+</div>
+</div>
+
+<div class="campaign-step-title">STEP 2: BUDGET &amp; SCHEDULING</div>
+<div class="campaign-fields">
+<div class="campaign-field">
+<label for="campaignCurrency">Reward currency</label>
+<select id="campaignCurrency" required></select>
+</div>
+<div class="campaign-field">
+<label for="campaignReward">Reward per completion</label>
+<input id="campaignReward" type="number" min="0.01" step="0.01" placeholder="0.00" required>
+</div>
+<div class="campaign-field full">
+<label for="campaignMaxCompletions">Maximum completions</label>
+<input id="campaignMaxCompletions" type="number" min="1" max="1000000" step="1" placeholder="e.g., 500" required>
+</div>
+<div class="campaign-field">
+<label for="campaignStartsAt">Campaign start</label>
+<input id="campaignStartsAt" type="datetime-local">
+</div>
+<div class="campaign-field">
+<label for="campaignEndsAt">Campaign end</label>
+<input id="campaignEndsAt" type="datetime-local">
+</div>
+</div>
+
+<div class="campaign-actions">
+<button class="campaign-button campaign-launch" type="button" disabled title="PayPal service-fee checkout and administrator review must be connected first">Launch Live Campaign</button>
+<button class="campaign-button campaign-secondary" type="submit">Save as Draft</button>
+</div>
+</form>
+</section>
+
+<aside>
+<section class="campaign-page-card">
+<h3>Campaign Summary &amp; Budget</h3>
+<div class="campaign-summary-status">DRAFT SETUP</div>
+<div class="campaign-total-label">Estimated Total Budget</div>
+<div class="campaign-total" id="campaignEstimatedTotal">USD 0.00</div>
+<div class="company-detail">
+<div><small>Verified USD campaign budget</small><strong id="campaignUsdBudget">Pending draft save</strong></div>
+<div><small>Verified USD reward per completion</small><strong id="campaignUsdReward">Pending draft save</strong></div>
+<div><small>EVERREACH service fee (25%)</small><strong id="campaignPlatformFee">Pending draft save</strong></div>
+</div>
+<p class="campaign-note">Your company pays participants directly after approving valid campaign completions. The EVERREACH service fee is handled separately before campaign review.</p>
+</section>
+
+<section class="campaign-page-card">
+<h3>Company Information</h3>
+<div class="campaign-company-details">
+<div><small>Business name</small><strong id="campaignCompanyName">Loading...</strong></div>
+<div><small>Registration number</small><strong id="campaignRegistration">Loading...</strong></div>
+<div><small>Country</small><strong id="campaignCountry">Loading...</strong></div>
+<div><small>Base currency</small><strong id="campaignBaseCurrency">Loading...</strong></div>
+<div><small>Business contact</small><strong id="campaignPhone">Loading...</strong></div>
+</div>
+</section>
+
+<section class="campaign-page-card">
+<div class="campaign-saved-header">
+<h3>Saved Campaigns</h3>
+<button class="campaign-button" id="refreshCampaigns" type="button">Refresh</button>
+</div>
+<div id="campaignList">Loading campaigns...</div>
+</section>
+</aside>
+</div>
+</main>
+
+<footer>
+<p class="copyright">© 2026 EVERREACH. All rights reserved.</p>
+</footer>
+
+<script>
+async function loadCampaignCompany(){
+try{
+const response = await fetch("/api/company/me",{credentials:"same-origin",cache:"no-store"});
+if(!response.ok) return;
+const data = await response.json();
+const company = data.company;
+if(!company) return;
+document.getElementById("campaignCompanyName").textContent = company.display_name || company.legal_name || "Not provided";
+document.getElementById("campaignRegistration").textContent = company.registration_number || "Not provided";
+const countries = {"KE":"Kenya"};
+document.getElementById("campaignCountry").textContent = countries[company.country_code] || company.country_code || "Not provided";
+document.getElementById("campaignBaseCurrency").textContent = company.base_currency || "Not provided";
+document.getElementById("campaignPhone").textContent = company.contact_phone || "Not provided";
+}catch(error){
+document.getElementById("campaignCompanyName").textContent = "Unable to load";
+}
+}
+loadCampaignCompany();
+</script>
+<script type="module" src="/company-campaigns.js"></script>
+</body>
+</html>

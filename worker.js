@@ -156,6 +156,112 @@ async function logActivity(db, actorEmail, targetEmail, eventType, details = nul
   }
 }
 
+async function getUsdExchangeRate(currency) {
+    const base = String(currency || "").trim().toUpperCase();
+
+    if (!getCurrency(base)) {
+        throw new Error("Unsupported currency.");
+    }
+
+    const retrievedAt = new Date().toISOString();
+
+    if (base === "USD") {
+        return {
+            rate: "1",
+            provider: "identity",
+            rateDate: retrievedAt.slice(0, 10),
+            retrievedAt
+        };
+    }
+
+    const url = `https://api.frankfurter.dev/v2/rate/${encodeURIComponent(base)}/USD`;
+
+    const response = await fetch(url, {
+        headers: { "Accept": "application/json" }
+    });
+
+    if (!response.ok) {
+        throw new Error(`Exchange-rate provider returned HTTP ${response.status}.`);
+    }
+
+    const data = await response.json();
+
+    if (
+        !data ||
+        data.base !== base ||
+        data.quote !== "USD" ||
+        typeof data.date !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(data.date) ||
+        !Number.isFinite(data.rate) ||
+        data.rate <= 0
+    ) {
+        throw new Error("Invalid exchange-rate response.");
+    }
+
+    const parsedDate = new Date(`${data.date}T00:00:00.000Z`);
+
+    if (
+        Number.isNaN(parsedDate.getTime()) ||
+        parsedDate.toISOString().slice(0, 10) !== data.date ||
+        parsedDate.getTime() > Date.now()
+    ) {
+        throw new Error("Invalid exchange-rate date.");
+    }
+
+    return {
+        rate: String(data.rate),
+        provider: "Frankfurter",
+        rateDate: data.date,
+        retrievedAt
+    };
+}
+
+function convertToUsdMinorUnits(amountMinor, currency, rate) {
+    const info = getCurrency(currency);
+
+    if (
+        !info ||
+        !Number.isSafeInteger(amountMinor) ||
+        amountMinor <= 0
+    ) {
+        throw new Error("Invalid amount or currency for USD conversion.");
+    }
+
+    const match = String(rate).match(
+        /^([0-9]+)(?:\.([0-9]+))?(?:[eE]([+-]?[0-9]+))?$/
+    );
+
+    if (!match) {
+        throw new Error("Invalid exchange-rate number.");
+    }
+
+    const fraction = match[2] || "";
+    const exponent = Number(match[3] || 0);
+
+    if (!Number.isSafeInteger(exponent) || Math.abs(exponent) > 100) {
+        throw new Error("Exchange-rate precision is outside the supported range.");
+    }
+
+    let numerator = BigInt(match[1] + fraction);
+    let scale = fraction.length - exponent;
+
+    if (scale < 0) {
+        numerator *= 10n ** BigInt(-scale);
+        scale = 0;
+    }
+
+    const denominator = 10n ** BigInt(scale + info.minorUnits);
+    const usdNumerator = BigInt(amountMinor) * numerator * 100n;
+
+    const rounded = (usdNumerator + denominator / 2n) / denominator;
+
+    if (rounded <= 0n || rounded > BigInt(Number.MAX_SAFE_INTEGER)) {
+        throw new Error("Converted USD amount is outside the supported range.");
+    }
+
+    return Number(rounded);
+}
+
 async function api(request, env) {
     const path = new URL(request.url).pathname;
     const db = env.DB;
@@ -1284,7 +1390,7 @@ return json({error:"Your company account is not approved."},403);
 }
 
 const result = await db.prepare(
-"SELECT id, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, status, rejection_reason, starts_at, ends_at, created_at, updated_at FROM campaigns WHERE company_id = ? ORDER BY updated_at DESC LIMIT 100"
+"SELECT id, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, total_budget_usd_minor, reward_per_completion_usd_minor, platform_fee_usd_minor, fx_rate_to_usd, fx_provider, fx_rate_timestamp, fx_rate_date, status, rejection_reason, starts_at, ends_at, created_at, updated_at FROM campaigns WHERE company_id = ? ORDER BY updated_at DESC LIMIT 100"
 ).bind(company.id).all();
 
 return json({
@@ -1334,6 +1440,11 @@ const instructions = String(body.instructions || "").trim();
 const targetUrl = String(body.targetUrl || "").trim();
 const currency = String(body.currency || "").trim().toUpperCase();
 const maxCompletions = Number(body.maxCompletions);
+
+if (!/^[A-Z]{3}$/.test(currency) || !getCurrency(currency)) {
+  return json({error:"Select a supported campaign currency."},400);
+}
+
 const rewardMinor = parseMoneyToMinorUnits(body.rewardPerCompletion, currency);
 
 if (!title || title.length > 120) {
@@ -1348,9 +1459,7 @@ if (!instructions || instructions.length > 5000) {
 return json({error:"Campaign instructions are required and must not exceed 5000 characters."},400);
 }
 
-if (!/^[A-Z]{3}$/.test(currency) || !getCurrency(currency)) {
-return json({error:"Select a supported three-letter currency."},400);
-}
+
 
 if (rewardMinor === null) {
 return json({error:"Enter a valid positive reward amount."},400);
@@ -1399,36 +1508,88 @@ if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) {
 return json({error:"The campaign end date must be after its start date."},400);
 }
 
+let fx;
+try {
+    fx = await getUsdExchangeRate(currency);
+} catch (fxError) {
+    console.error("Campaign exchange-rate lookup failed:", fxError);
+    return json({
+        error: "Unable to obtain a verified USD exchange rate for this currency. Please try again later or choose another currency."
+    }, 503);
+}
+
+let totalBudgetUsdMinor;
+let rewardUsdMinor;
+let platformFeeUsdMinor;
+
+try {
+    totalBudgetUsdMinor = convertToUsdMinorUnits(
+        totalBudgetMinor,
+        currency,
+        fx.rate
+    );
+
+    rewardUsdMinor = convertToUsdMinorUnits(
+        rewardMinor,
+        currency,
+        fx.rate
+    );
+
+    const fee = (
+        BigInt(totalBudgetUsdMinor) * 25n + 50n
+    ) / 100n;
+
+    if (fee > BigInt(Number.MAX_SAFE_INTEGER)) {
+        throw new Error("Platform fee is outside the supported range.");
+    }
+
+    platformFeeUsdMinor = Number(fee);
+} catch (conversionError) {
+    console.error("Campaign USD conversion failed:", conversionError);
+    return json({
+        error: "The campaign amounts could not be converted safely into USD. Please review the amounts or choose another currency."
+    }, 400);
+}
+
 const now = new Date().toISOString();
 
 const result = await db.prepare(
-"INSERT INTO campaigns (company_id, created_by, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, status, starts_at, ends_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?)"
+    "INSERT INTO campaigns (company_id, created_by, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, total_budget_usd_minor, reward_per_completion_usd_minor, platform_fee_usd_minor, fx_rate_to_usd, fx_provider, fx_rate_timestamp, fx_rate_date, status, starts_at, ends_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?)"
 ).bind(
-company.id,
-user.email,
-title,
-description,
-instructions,
-targetUrl || null,
-currency,
-totalBudgetMinor,
-rewardMinor,
-maxCompletions,
-startsAt,
-endsAt,
-now,
-now
+    company.id,
+    user.email,
+    title,
+    description,
+    instructions,
+    targetUrl || null,
+    currency,
+    totalBudgetMinor,
+    rewardMinor,
+    maxCompletions,
+    totalBudgetUsdMinor,
+    rewardUsdMinor,
+    platformFeeUsdMinor,
+    fx.rate,
+    fx.provider,
+    fx.retrievedAt,
+    fx.rateDate,
+    startsAt,
+    endsAt,
+    now,
+    now
 ).run();
 
 const campaignId = result.meta && result.meta.last_row_id;
 
 if (!Number.isSafeInteger(campaignId)) {
-console.error("Campaign insert returned no valid ID.");
-return json({error:"Campaign may have been saved, but its confirmation could not be retrieved. Refresh your campaign list before retrying."},500);
+    console.error("Campaign insert returned no valid ID.");
+    return json({
+        error: "Campaign may have been saved, but its confirmation could not be retrieved. Refresh your campaign list before retrying."
+    }, 500);
 }
 
 const campaign = await db.prepare(
-"SELECT id, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, status, starts_at, ends_at, created_at, updated_at FROM campaigns WHERE id = ? AND company_id = ?"
+    "SELECT id, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, total_budget_usd_minor, reward_per_completion_usd_minor, platform_fee_usd_minor, fx_rate_to_usd, fx_provider, fx_rate_timestamp, fx_rate_date, status, starts_at, ends_at, created_at, updated_at FROM campaigns WHERE id = ? AND company_id = ?"
 ).bind(campaignId, company.id).first();
 
 return json({
@@ -1462,7 +1623,7 @@ export default {
         }
       }
 
-        if (url.pathname === "/company-dashboard.html") {
+        if (url.pathname === "/company-dashboard.html" || url.pathname === "/company-campaigns.html") {
           const user = await getUser(request, env.DB);
 
           if (!user || user.role !== "company") {

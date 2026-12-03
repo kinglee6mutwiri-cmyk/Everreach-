@@ -18,14 +18,47 @@ function clearMessage() {
 }
 
 function addCurrencies() {
-    for (const currency of CURRENCIES) {
-        const option = document.createElement("option");
-        option.value = currency.code;
-        option.textContent = `${currency.code} - ${currency.name}`;
-        currencySelect.appendChild(option);
-    }
+  currencySelect.replaceChildren();
 
-    currencySelect.value = "USD";
+  for (const currency of CURRENCIES) {
+    const option = document.createElement("option");
+    option.value = currency.code;
+    option.textContent = `${currency.code} - ${currency.name}`;
+    currencySelect.appendChild(option);
+  }
+
+  currencySelect.value = "USD";
+}
+
+function updateBudgetEstimate() {
+const reward = Number(document.getElementById("campaignReward").value);
+const completions = Number(document.getElementById("campaignMaxCompletions").value);
+const currency = currencySelect.value;
+const currencyInfo = CURRENCIES.find(item => item.code === currency);
+const digits = currencyInfo ? currencyInfo.minorUnits : 2;
+
+const total = (
+Number.isFinite(reward) && reward > 0 &&
+Number.isSafeInteger(completions) && completions > 0
+) ? reward * completions : 0;
+
+const display = document.getElementById("campaignEstimatedTotal");
+
+try {
+display.textContent = new Intl.NumberFormat(undefined, {
+style: "currency",
+currency,
+minimumFractionDigits: digits,
+maximumFractionDigits: digits
+}).format(total);
+} catch {
+display.textContent = `${currency} ${total.toFixed(digits)}`;
+}
+
+for (const id of ["campaignUsdBudget", "campaignUsdReward", "campaignPlatformFee"]) {
+const element = document.getElementById(id);
+if (element) element.textContent = "Save draft to obtain a fresh verified USD conversion";
+}
 }
 
 async function campaignRequest(url, options = {}) {
@@ -68,6 +101,26 @@ function formatMoney(minorUnits, currency) {
     } catch {
         return `${currency} ${amount.toFixed(digits)}`;
     }
+}
+
+
+function displayVerifiedUsd(campaign) {
+if (!campaign) return;
+
+const values = [
+["campaignUsdBudget", campaign.total_budget_usd_minor],
+["campaignUsdReward", campaign.reward_per_completion_usd_minor],
+["campaignPlatformFee", campaign.platform_fee_usd_minor]
+];
+
+for (const [id, value] of values) {
+const element = document.getElementById(id);
+if (element) {
+element.textContent = Number.isSafeInteger(value)
+? formatMoney(value, "USD")
+: "Not available";
+}
+}
 }
 
 function renderCampaigns(campaigns) {
@@ -115,7 +168,12 @@ async function loadCampaigns() {
 
     try {
         const result = await campaignRequest("/api/company/campaigns");
-        renderCampaigns(result.campaigns || []);
+        const campaigns = result.campaigns || [];
+renderCampaigns(campaigns);
+
+if (campaigns.length) {
+displayVerifiedUsd(campaigns[0]);
+}
     } catch (error) {
         campaignList.textContent = "";
         showMessage(error.message || "Could not load campaigns.", true);
@@ -149,9 +207,12 @@ form.addEventListener("submit", async event => {
         });
 
         form.reset();
+    currencySelect.value = "USD";
+    updateBudgetEstimate();
         currencySelect.value = "USD";
 
-        showMessage(result.message || "Campaign draft saved successfully.");
+        displayVerifiedUsd(result.campaign);
+showMessage(result.message || "Campaign draft saved successfully.");
         await loadCampaigns();
     } catch (error) {
         showMessage(error.message || "Could not save campaign draft.", true);
@@ -163,5 +224,10 @@ form.addEventListener("submit", async event => {
 
 refreshButton.addEventListener("click", loadCampaigns);
 
+currencySelect.addEventListener("change", updateBudgetEstimate);
+document.getElementById("campaignReward").addEventListener("input", updateBudgetEstimate);
+document.getElementById("campaignMaxCompletions").addEventListener("input", updateBudgetEstimate);
+
 addCurrencies();
+updateBudgetEstimate();
 loadCampaigns();
