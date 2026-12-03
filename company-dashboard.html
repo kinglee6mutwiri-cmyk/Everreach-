@@ -523,6 +523,128 @@ padding:16px;
 padding:12px;
 }
 }
+
+/* Campaign management */
+.campaign-panel{
+background:var(--panel);
+border:1px solid var(--border);
+border-radius:10px;
+padding:22px;
+margin-bottom:25px;
+}
+.campaign-panel h3{
+font-size:17px;
+margin-bottom:8px;
+}
+.campaign-panel .campaign-intro{
+color:var(--muted);
+font-size:13px;
+line-height:1.6;
+margin-bottom:20px;
+}
+.campaign-layout{
+display:grid;
+grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+gap:22px;
+}
+.campaign-fields{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:14px;
+}
+.campaign-field{
+display:flex;
+flex-direction:column;
+gap:7px;
+min-width:0;
+}
+.campaign-field.full{
+grid-column:1/-1;
+}
+.campaign-field label{
+font-size:12px;
+color:var(--muted);
+}
+.campaign-field input,
+.campaign-field select,
+.campaign-field textarea{
+width:100%;
+min-width:0;
+background:var(--background,#101820);
+color:inherit;
+border:1px solid var(--border);
+border-radius:7px;
+padding:12px;
+font:inherit;
+font-size:13px;
+}
+.campaign-field textarea{
+min-height:95px;
+resize:vertical;
+}
+.campaign-button{
+border:0;
+border-radius:7px;
+padding:13px 17px;
+background:var(--gold);
+color:#171717;
+font-weight:700;
+cursor:pointer;
+}
+.campaign-button:disabled{
+opacity:.6;
+cursor:not-allowed;
+}
+.campaign-message{
+display:none;
+font-size:13px;
+margin:12px 0;
+line-height:1.6;
+}
+.campaign-saved{
+border-left:1px solid var(--border);
+padding-left:20px;
+min-width:0;
+}
+.campaign-saved-header{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:10px;
+margin-bottom:15px;
+}
+.campaign-saved-header h4{
+font-size:14px;
+}
+.campaign-item{
+border:1px solid var(--border);
+border-radius:8px;
+padding:14px;
+margin-bottom:12px;
+overflow-wrap:anywhere;
+}
+.campaign-item h4{
+font-size:14px;
+margin-bottom:8px;
+}
+.campaign-item p{
+font-size:12px;
+line-height:1.6;
+color:var(--muted);
+margin-top:5px;
+}
+@media(max-width:760px){
+.campaign-panel{padding:17px;}
+.campaign-layout{grid-template-columns:1fr;}
+.campaign-saved{
+border-left:0;
+border-top:1px solid var(--border);
+padding:20px 0 0;
+}
+.campaign-fields{grid-template-columns:1fr;}
+.campaign-field.full{grid-column:auto;}
+}
+
 </style>
 </head>
 
@@ -591,6 +713,82 @@ padding:12px;
 <span class="overview-arrow" aria-hidden="true">›</span>
 </div>
 
+</section>
+
+
+<section class="campaign-panel" id="campaignManagement">
+<h3>Campaign Management</h3>
+<p class="campaign-intro">
+Create campaign drafts, define participant rewards and manage your saved campaigns.
+Saving a draft does not charge you or submit it for approval.
+</p>
+
+<div id="campaignMessage" class="campaign-message" role="status" aria-live="polite"></div>
+
+<div class="campaign-layout">
+<form id="campaignForm">
+<div class="campaign-fields">
+
+<div class="campaign-field full">
+<label for="campaignTitle">Campaign title</label>
+<input id="campaignTitle" type="text" maxlength="120" required>
+</div>
+
+<div class="campaign-field full">
+<label for="campaignDescription">Campaign description</label>
+<textarea id="campaignDescription" maxlength="5000" required></textarea>
+</div>
+
+<div class="campaign-field full">
+<label for="campaignInstructions">Participant instructions</label>
+<textarea id="campaignInstructions" maxlength="5000" required></textarea>
+</div>
+
+<div class="campaign-field full">
+<label for="campaignTargetUrl">Target website URL (optional)</label>
+<input id="campaignTargetUrl" type="url" maxlength="2048" placeholder="https://example.com">
+</div>
+
+<div class="campaign-field">
+<label for="campaignCurrency">Reward currency</label>
+<select id="campaignCurrency" required></select>
+</div>
+
+<div class="campaign-field">
+<label for="campaignReward">Reward per completion</label>
+<input id="campaignReward" type="number" min="0.01" step="0.01" required>
+</div>
+
+<div class="campaign-field">
+<label for="campaignMaxCompletions">Maximum completions</label>
+<input id="campaignMaxCompletions" type="number" min="1" max="1000000" step="1" required>
+</div>
+
+<div class="campaign-field">
+<label for="campaignStartsAt">Campaign start (optional)</label>
+<input id="campaignStartsAt" type="datetime-local">
+</div>
+
+<div class="campaign-field">
+<label for="campaignEndsAt">Campaign end (optional)</label>
+<input id="campaignEndsAt" type="datetime-local">
+</div>
+
+<div class="campaign-field full">
+<button class="campaign-button" type="submit">Save Campaign Draft</button>
+</div>
+
+</div>
+</form>
+
+<div class="campaign-saved">
+<div class="campaign-saved-header">
+<h4>Saved Campaigns</h4>
+<button class="campaign-button" id="refreshCampaigns" type="button">Refresh</button>
+</div>
+<div id="campaignList">Loading campaigns...</div>
+</div>
+</div>
 </section>
 
 <section class="account-grid">
@@ -746,5 +944,6 @@ showError("Unable to connect to EVERREACH. Please try again.");
 loadCompany();
 </script>
 
+<script type="module" src="/company-campaigns.js"></script>
 </body>
 </html>
