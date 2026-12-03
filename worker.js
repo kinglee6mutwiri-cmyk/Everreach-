@@ -262,6 +262,49 @@ function convertToUsdMinorUnits(amountMinor, currency, rate) {
     return Number(rounded);
 }
 
+async function getPayPalAccess(env) {
+  const clientId = String(env.PAYPAL_CLIENT_ID || "").trim();
+  const clientSecret = env.PAYPAL_CLIENT_SECRET;
+  const environment = String(env.PAYPAL_ENVIRONMENT || "live").toLowerCase();
+
+  if (!clientId || !clientSecret) {
+    throw new Error("PayPal credentials are not configured.");
+  }
+
+  let base;
+
+  if (environment === "live") {
+    base = "https://api-m.paypal.com";
+  } else if (environment === "sandbox") {
+    base = "https://api-m.sandbox.paypal.com";
+  } else {
+    throw new Error("Invalid PayPal environment.");
+  }
+
+  const credentials = btoa(clientId + ":" + clientSecret);
+
+  const response = await fetch(base + "/v1/oauth2/token", {
+    method: "POST",
+    headers: {
+      "Authorization": "Basic " + credentials,
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: "grant_type=client_credentials"
+  });
+
+  const data = await response.json();
+
+  if (!response.ok || !data.access_token) {
+    throw new Error("PayPal authentication failed.");
+  }
+
+  return {
+    base,
+    accessToken: data.access_token,
+    environment
+  };
+}
+
 async function api(request, env) {
     const path = new URL(request.url).pathname;
     const db = env.DB;
@@ -1602,6 +1645,502 @@ campaign
 console.error("Company campaign creation failed:",error);
 return json({error:"Could not save the campaign."},500);
 }
+}
+
+
+if (path === "/api/company/campaigns/checkout" && request.method === "POST") {
+  try {
+    const user = await getUser(request, db);
+
+    if (!user || user.role !== "company") {
+      return json({error:"Company account access required."},403);
+    }
+
+    const company = await db.prepare(
+      "SELECT id, verification_status FROM companies WHERE owner_email = ?"
+    ).bind(user.email).first();
+
+    if (!company || company.verification_status !== "approved") {
+      return json({error:"An approved company account is required."},403);
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({error:"Invalid request body."},400);
+    }
+
+    const campaignId = Number(body && body.campaignId);
+
+    if (!Number.isSafeInteger(campaignId) || campaignId <= 0) {
+      return json({error:"Invalid campaign ID."},400);
+    }
+
+    const campaign = await db.prepare(
+      "SELECT id, title, platform_fee_usd_minor, status FROM campaigns WHERE id = ? AND company_id = ?"
+    ).bind(campaignId, company.id).first();
+
+    if (!campaign) {
+      return json({error:"Campaign not found."},404);
+    }
+
+    if (campaign.status !== "draft") {
+      return json({error:"Only saved draft campaigns can enter checkout."},409);
+    }
+
+    const feeMinor = Number(campaign.platform_fee_usd_minor);
+
+    if (!Number.isSafeInteger(feeMinor) || feeMinor <= 0) {
+      return json({error:"The saved campaign service fee is invalid."},400);
+    }
+
+    const amount = (feeMinor / 100).toFixed(2);
+
+    let payment = await db.prepare(
+      "SELECT id, status, paypal_order_id, idempotency_key, amount_usd_minor FROM campaign_fee_payments WHERE campaign_id = ? AND company_id = ?"
+    ).bind(campaignId, company.id).first();
+
+    if (payment && Number(payment.amount_usd_minor) !== feeMinor) {
+      return json({error:"The saved payment amount does not match the campaign fee. Contact support."},409);
+    }
+
+    if (payment && payment.status === "captured") {
+      return json({error:"This campaign's service fee has already been paid."},409);
+    }
+
+    if (payment && payment.status !== "order_created" && payment.status !== "failed") {
+      return json({error:"This campaign payment cannot be restarted. Contact support."},409);
+    }
+
+    const paypal = await getPayPalAccess(env);
+
+    if (payment && payment.status === "order_created" && payment.paypal_order_id) {
+      const existingResponse = await fetch(
+        paypal.base + "/v2/checkout/orders/" + encodeURIComponent(payment.paypal_order_id),
+        {
+          headers: {
+            "Authorization": "Bearer " + paypal.accessToken,
+            "Content-Type": "application/json"
+          }
+        }
+      );
+
+      const existingOrder = await existingResponse.json();
+
+      if (existingResponse.ok && existingOrder.id === payment.paypal_order_id) {
+        const existingAmount = existingOrder.purchase_units &&
+          existingOrder.purchase_units[0] &&
+          existingOrder.purchase_units[0].amount;
+
+        if (
+          !existingAmount ||
+          existingAmount.currency_code !== "USD" ||
+          existingAmount.value !== amount
+        ) {
+          return json({error:"The existing PayPal order amount could not be verified."},502);
+        }
+
+        const approval = (existingOrder.links || []).find(
+          link => link.rel === "approve" || link.rel === "payer-action"
+        );
+
+        if (approval && approval.href) {
+          return json({
+            ok:true,
+            approvalUrl:approval.href,
+            orderId:existingOrder.id
+          });
+        }
+
+        if (existingOrder.status === "APPROVED") {
+          return json({
+            ok:true,
+            approved:true,
+            orderId:existingOrder.id
+          });
+        }
+      }
+
+      return json({error:"The existing PayPal order could not be safely resumed. Please contact support."},502);
+    }
+
+    const now = new Date().toISOString();
+    const idempotencyKey = payment && payment.status === "order_created"
+      ? payment.idempotency_key
+      : "everreach-campaign-" + campaignId + "-" + crypto.randomUUID();
+
+    if (!idempotencyKey) {
+      return json({error:"Could not create a secure payment reference."},500);
+    }
+
+    if (!payment) {
+      await db.prepare(
+        "INSERT INTO campaign_fee_payments (campaign_id, company_id, provider, currency, amount_usd_minor, status, idempotency_key, created_at, updated_at) VALUES (?, ?, 'paypal', 'USD', ?, 'order_created', ?, ?, ?)"
+      ).bind(
+        campaignId,
+        company.id,
+        feeMinor,
+        idempotencyKey,
+        now,
+        now
+      ).run();
+    } else if (payment.status === "failed") {
+      await db.prepare(
+        "UPDATE campaign_fee_payments SET status = 'order_created', paypal_order_id = NULL, paypal_capture_id = NULL, idempotency_key = ?, updated_at = ? WHERE campaign_id = ? AND company_id = ? AND status = 'failed'"
+      ).bind(
+        idempotencyKey,
+        now,
+        campaignId,
+        company.id
+      ).run();
+    }
+
+    const origin = new URL(request.url).origin;
+    const returnUrl = origin + "/company-campaigns.html?paypal=return&campaign_id=" + campaignId;
+    const cancelUrl = origin + "/company-campaigns.html?paypal=cancel&campaign_id=" + campaignId;
+
+    const orderResponse = await fetch(
+      paypal.base + "/v2/checkout/orders",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + paypal.accessToken,
+          "Content-Type": "application/json",
+          "PayPal-Request-Id": idempotencyKey,
+          "Prefer": "return=representation"
+        },
+        body: JSON.stringify({
+          intent: "CAPTURE",
+          purchase_units: [{
+            reference_id: String(campaignId),
+            custom_id: String(campaignId),
+            description: "EVERREACH campaign service fee",
+            amount: {
+              currency_code: "USD",
+              value: amount
+            }
+          }],
+          payment_source: {
+            paypal: {
+              experience_context: {
+                return_url: returnUrl,
+                cancel_url: cancelUrl,
+                user_action: "PAY_NOW"
+              }
+            }
+          }
+        })
+      }
+    );
+
+    const orderData = await orderResponse.json();
+
+    if (!orderResponse.ok || !orderData.id) {
+      await db.prepare(
+        "UPDATE campaign_fee_payments SET status = 'failed', updated_at = ? WHERE campaign_id = ? AND company_id = ? AND status = 'order_created'"
+      ).bind(new Date().toISOString(), campaignId, company.id).run();
+
+      console.error("PayPal order creation failed:", orderData.name || orderData.message || orderResponse.status);
+      return json({error:"PayPal could not create the checkout order. No payment was captured."},502);
+    }
+
+    const approval = (orderData.links || []).find(
+      link => link.rel === "approve" || link.rel === "payer-action"
+    );
+
+    await db.prepare(
+      "UPDATE campaign_fee_payments SET paypal_order_id = ?, updated_at = ? WHERE campaign_id = ? AND company_id = ? AND status = 'order_created'"
+    ).bind(
+      orderData.id,
+      new Date().toISOString(),
+      campaignId,
+      company.id
+    ).run();
+
+    if (!approval || !approval.href) {
+      return json({error:"PayPal created an order but did not return an approval link. Please contact support."},502);
+    }
+
+    return json({
+      ok:true,
+      approvalUrl:approval.href,
+      orderId:orderData.id
+    });
+  } catch (error) {
+    console.error("Campaign PayPal checkout failed:", error);
+    return json({error:"Could not start PayPal checkout. No payment is confirmed."},500);
+  }
+}
+
+
+if (path === "/api/company/campaigns/capture" && request.method === "POST") {
+  try {
+    const user = await getUser(request, db);
+
+    if (!user || user.role !== "company") {
+      return json({error:"Company account access required."},403);
+    }
+
+    const company = await db.prepare(
+      "SELECT id, verification_status FROM companies WHERE owner_email = ?"
+    ).bind(user.email).first();
+
+    if (!company || company.verification_status !== "approved") {
+      return json({error:"An approved company account is required."},403);
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({error:"Invalid request body."},400);
+    }
+
+    const campaignId = Number(body && body.campaignId);
+    const orderId = String(body && body.orderId || "").trim();
+
+    if (!Number.isSafeInteger(campaignId) || campaignId <= 0 || !orderId || orderId.length > 64) {
+      return json({error:"Invalid campaign or PayPal order reference."},400);
+    }
+
+    const campaign = await db.prepare(
+      "SELECT id, status, platform_fee_usd_minor FROM campaigns WHERE id = ? AND company_id = ?"
+    ).bind(campaignId, company.id).first();
+
+    if (!campaign) {
+      return json({error:"Campaign not found."},404);
+    }
+
+    if (campaign.status !== "draft" && campaign.status !== "pending_review") {
+      return json({error:"This campaign cannot be submitted for review."},409);
+    }
+
+    const payment = await db.prepare(
+      "SELECT id, status, paypal_order_id, amount_usd_minor, idempotency_key FROM campaign_fee_payments WHERE campaign_id = ? AND company_id = ?"
+    ).bind(campaignId, company.id).first();
+
+    if (!payment || payment.paypal_order_id !== orderId) {
+      return json({error:"The PayPal order does not match this campaign."},403);
+    }
+
+    if (Number(payment.amount_usd_minor) !== Number(campaign.platform_fee_usd_minor)) {
+      return json({error:"The payment amount does not match the saved campaign fee."},409);
+    }
+
+    if (payment.status === "captured") {
+      await db.prepare(
+        "UPDATE campaigns SET status = 'pending_review', updated_at = ? WHERE id = ? AND company_id = ? AND status = 'draft'"
+      ).bind(new Date().toISOString(), campaignId, company.id).run();
+
+      return json({
+        ok:true,
+        status:"pending_review",
+        message:"The service fee was already verified. Your campaign is awaiting administrator review."
+      });
+    }
+
+    if (payment.status !== "order_created" && payment.status !== "payer_approved") {
+      return json({error:"This payment is not eligible for capture."},409);
+    }
+
+    const paypal = await getPayPalAccess(env);
+
+    const orderResponse = await fetch(
+      paypal.base + "/v2/checkout/orders/" + encodeURIComponent(orderId),
+      {
+        headers: {
+          "Authorization": "Bearer " + paypal.accessToken,
+          "Content-Type": "application/json"
+        }
+      }
+    );
+
+    const order = await orderResponse.json();
+
+    if (!orderResponse.ok || order.id !== orderId) {
+      return json({error:"Could not verify the PayPal order."},502);
+    }
+
+    const purchaseUnit = order.purchase_units && order.purchase_units[0];
+    const orderAmount = purchaseUnit && purchaseUnit.amount;
+    const expectedAmount = (Number(payment.amount_usd_minor) / 100).toFixed(2);
+
+    if (
+      !purchaseUnit ||
+      String(purchaseUnit.custom_id || "") !== String(campaignId) ||
+      !orderAmount ||
+      orderAmount.currency_code !== "USD" ||
+      orderAmount.value !== expectedAmount
+    ) {
+      return json({error:"PayPal order details do not match this campaign's service fee."},409);
+    }
+
+    if (order.status === "COMPLETED") {
+      const existingCapture =
+        purchaseUnit.payments &&
+        purchaseUnit.payments.captures &&
+        purchaseUnit.payments.captures[0];
+
+      if (
+        !existingCapture ||
+        existingCapture.status !== "COMPLETED" ||
+        !existingCapture.id ||
+        !existingCapture.amount ||
+        existingCapture.amount.currency_code !== "USD" ||
+        existingCapture.amount.value !== expectedAmount
+      ) {
+        return json({error:"PayPal reports a completed order, but its capture could not be verified."},502);
+      }
+
+      const recoveredAt = existingCapture.update_time || new Date().toISOString();
+
+      await db.prepare(
+        "UPDATE campaign_fee_payments SET status = 'captured', paypal_capture_id = ?, captured_at = ?, updated_at = ? WHERE campaign_id = ? AND company_id = ? AND paypal_order_id = ? AND status IN ('order_created','payer_approved')"
+      ).bind(
+        existingCapture.id,
+        recoveredAt,
+        new Date().toISOString(),
+        campaignId,
+        company.id,
+        orderId
+      ).run();
+
+      await db.prepare(
+        "UPDATE campaigns SET status = 'pending_review', updated_at = ? WHERE id = ? AND company_id = ? AND status = 'draft'"
+      ).bind(
+        new Date().toISOString(),
+        campaignId,
+        company.id
+      ).run();
+
+      return json({
+        ok:true,
+        status:"pending_review",
+        message:"PayPal's completed payment was verified and recovered. Your campaign is awaiting administrator review."
+      });
+    }
+
+    if (order.status !== "APPROVED") {
+      return json({error:"PayPal has not confirmed the payer's approval. No capture was made."},409);
+    }
+
+    await db.prepare(
+      "UPDATE campaign_fee_payments SET status = 'payer_approved', updated_at = ? WHERE campaign_id = ? AND company_id = ? AND paypal_order_id = ? AND status = 'order_created'"
+    ).bind(
+      new Date().toISOString(),
+      campaignId,
+      company.id,
+      orderId
+    ).run();
+
+    const captureResponse = await fetch(
+      paypal.base + "/v2/checkout/orders/" + encodeURIComponent(orderId) + "/capture",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + paypal.accessToken,
+          "Content-Type": "application/json",
+          "PayPal-Request-Id": payment.idempotency_key + "-capture",
+          "Prefer": "return=representation"
+        },
+        body: "{}"
+      }
+    );
+
+    const captureData = await captureResponse.json();
+    let capture = captureData.purchase_units &&
+    captureData.purchase_units[0] &&
+    captureData.purchase_units[0].payments &&
+    captureData.purchase_units[0].payments.captures &&
+    captureData.purchase_units[0].payments.captures[0];
+
+  if (
+    !captureResponse.ok ||
+    captureData.status !== "COMPLETED" ||
+    !capture ||
+    capture.status !== "COMPLETED" ||
+    !capture.id ||
+    !capture.amount ||
+    capture.amount.currency_code !== "USD" ||
+    capture.amount.value !== expectedAmount
+  ) {
+    const recoveryResponse = await fetch(
+      paypal.base + "/v2/checkout/orders/" + encodeURIComponent(orderId),
+      {
+        headers: {
+          "Authorization": "Bearer " + paypal.accessToken,
+          "Content-Type": "application/json"
+        }
+      }
+    );
+
+    const recoveryOrder = await recoveryResponse.json();
+    const recoveryUnit = recoveryOrder.purchase_units &&
+      recoveryOrder.purchase_units[0];
+    const recoveryCapture = recoveryUnit &&
+      recoveryUnit.payments &&
+      recoveryUnit.payments.captures &&
+      recoveryUnit.payments.captures[0];
+
+    if (
+      !recoveryResponse.ok ||
+      recoveryOrder.id !== orderId ||
+      recoveryOrder.status !== "COMPLETED" ||
+      !recoveryUnit ||
+      String(recoveryUnit.custom_id || "") !== String(campaignId) ||
+      !recoveryUnit.amount ||
+      recoveryUnit.amount.currency_code !== "USD" ||
+      recoveryUnit.amount.value !== expectedAmount ||
+      !recoveryCapture ||
+      recoveryCapture.status !== "COMPLETED" ||
+      !recoveryCapture.id ||
+      !recoveryCapture.amount ||
+      recoveryCapture.amount.currency_code !== "USD" ||
+      recoveryCapture.amount.value !== expectedAmount
+    ) {
+      console.error(
+        "PayPal capture not confirmed:",
+        captureData.name || captureData.message || captureResponse.status
+      );
+      return json({
+        error:"PayPal has not confirmed a completed capture. The payment remains available for verification."
+      },502);
+    }
+
+    capture = recoveryCapture;
+  }
+
+  const capturedAt = capture.update_time || new Date().toISOString();
+
+    await db.prepare(
+      "UPDATE campaign_fee_payments SET status = 'captured', paypal_capture_id = ?, captured_at = ?, updated_at = ? WHERE campaign_id = ? AND company_id = ? AND paypal_order_id = ? AND status = 'payer_approved'"
+    ).bind(
+      capture.id,
+      capturedAt,
+      new Date().toISOString(),
+      campaignId,
+      company.id,
+      orderId
+    ).run();
+
+    await db.prepare(
+      "UPDATE campaigns SET status = 'pending_review', updated_at = ? WHERE id = ? AND company_id = ? AND status = 'draft'"
+    ).bind(
+      new Date().toISOString(),
+      campaignId,
+      company.id
+    ).run();
+
+    return json({
+      ok:true,
+      status:"pending_review",
+      message:"PayPal confirmed the service-fee payment. Your campaign is now awaiting administrator review."
+    });
+  } catch (error) {
+    console.error("Campaign PayPal capture failed:", error);
+    return json({error:"Could not verify and complete the PayPal payment."},500);
+  }
 }
 
 return json({error:"API route not found."},404);

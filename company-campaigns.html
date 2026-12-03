@@ -715,10 +715,29 @@ color:var(--gold);
 margin:10px 0 17px;
 }
 .campaign-actions{
-display:flex;
+display:grid;
+grid-template-columns:1fr 1fr;
 gap:10px;
-flex-wrap:wrap;
 margin-top:20px;
+}
+.campaign-actions button{width:100%;}
+.campaign-estimated-fee{
+margin:12px 0;
+padding:12px;
+border:1px solid var(--border);
+border-radius:8px;
+}
+.campaign-estimated-fee small{
+display:block;
+color:var(--muted);
+margin-bottom:5px;
+}
+.campaign-estimated-fee strong{
+display:block;
+font-size:17px;
+}
+@media(max-width:520px){
+.campaign-actions{grid-template-columns:1fr;}
 }
 .campaign-secondary{
 background:transparent;
@@ -783,7 +802,7 @@ padding:0;
 .campaign-page-main{padding:22px 15px;}
 .campaign-page-card{padding:17px;}
 .campaign-page-heading h2{font-size:19px;}
-.campaign-actions{flex-direction:column;}
+.campaign-actions{grid-template-columns:1fr;}
 .campaign-actions button{width:100%;}
 }
 
@@ -862,7 +881,7 @@ padding:0;
 </div>
 
 <div class="campaign-actions">
-<button class="campaign-button campaign-launch" type="button" disabled title="PayPal service-fee checkout and administrator review must be connected first">Launch Live Campaign</button>
+<button class="campaign-button campaign-launch" id="launchCampaignButton" type="button">Launch Live Campaign</button>
 <button class="campaign-button campaign-secondary" type="submit">Save as Draft</button>
 </div>
 </form>
@@ -874,6 +893,11 @@ padding:0;
 <div class="campaign-summary-status">DRAFT SETUP</div>
 <div class="campaign-total-label">Estimated Total Budget</div>
 <div class="campaign-total" id="campaignEstimatedTotal">USD 0.00</div>
+<div class="campaign-estimated-fee">
+<small>Estimated EVERREACH service fee (25%)</small>
+<strong id="campaignEstimatedFee">USD 0.00</strong>
+</div>
+<p class="campaign-note">The service fee is calculated from the verified USD budget and paid separately through PayPal before administrator review.</p>
 <div class="company-detail">
 <div><small>Verified USD campaign budget</small><strong id="campaignUsdBudget">Pending draft save</strong></div>
 <div><small>Verified USD reward per completion</small><strong id="campaignUsdReward">Pending draft save</strong></div>

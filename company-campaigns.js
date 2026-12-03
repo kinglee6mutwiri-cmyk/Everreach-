@@ -37,23 +37,27 @@ const currency = currencySelect.value;
 const currencyInfo = CURRENCIES.find(item => item.code === currency);
 const digits = currencyInfo ? currencyInfo.minorUnits : 2;
 
-const total = (
-Number.isFinite(reward) && reward > 0 &&
-Number.isSafeInteger(completions) && completions > 0
-) ? reward * completions : 0;
+const valid = Number.isFinite(reward) && reward > 0 &&
+Number.isSafeInteger(completions) && completions > 0;
+const total = valid ? reward * completions : 0;
+const fee = total * 0.25;
 
-const display = document.getElementById("campaignEstimatedTotal");
-
+function formatAmount(amount) {
 try {
-display.textContent = new Intl.NumberFormat(undefined, {
+return new Intl.NumberFormat(undefined, {
 style: "currency",
 currency,
 minimumFractionDigits: digits,
 maximumFractionDigits: digits
-}).format(total);
+}).format(amount);
 } catch {
-display.textContent = `${currency} ${total.toFixed(digits)}`;
+return `${currency} ${amount.toFixed(digits)}`;
 }
+}
+
+document.getElementById("campaignEstimatedTotal").textContent = formatAmount(total);
+const feeDisplay = document.getElementById("campaignEstimatedFee");
+if (feeDisplay) feeDisplay.textContent = formatAmount(fee);
 
 for (const id of ["campaignUsdBudget", "campaignUsdReward", "campaignPlatformFee"]) {
 const element = document.getElementById(id);
@@ -222,12 +226,124 @@ showMessage(result.message || "Campaign draft saved successfully.");
     }
 });
 
+
+const launchButton = document.getElementById("launchCampaignButton");
+
+launchButton.addEventListener("click", async () => {
+  clearMessage();
+
+  if (!form.reportValidity()) return;
+
+  launchButton.disabled = true;
+  launchButton.textContent = "Preparing checkout...";
+
+  const payload = {
+    title: document.getElementById("campaignTitle").value.trim(),
+    description: document.getElementById("campaignDescription").value.trim(),
+    instructions: document.getElementById("campaignInstructions").value.trim(),
+    targetUrl: document.getElementById("campaignTargetUrl").value.trim(),
+    currency: currencySelect.value,
+    rewardPerCompletion: document.getElementById("campaignReward").value,
+    maxCompletions: document.getElementById("campaignMaxCompletions").value,
+    startsAt: document.getElementById("campaignStartsAt").value,
+    endsAt: document.getElementById("campaignEndsAt").value
+  };
+
+  try {
+    const saved = await campaignRequest("/api/company/campaigns", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
+
+    const campaignId = saved.campaign && saved.campaign.id;
+
+    if (!Number.isSafeInteger(campaignId) || campaignId <= 0) {
+      throw new Error("Campaign was saved, but its ID could not be confirmed. Check your saved campaigns.");
+    }
+
+    displayVerifiedUsd(saved.campaign);
+    showMessage(
+      "Verified service fee: " +
+      formatMoney(saved.campaign.platform_fee_usd_minor, "USD") +
+      ". Preparing PayPal payment..."
+    );
+
+    const checkout = await campaignRequest("/api/company/campaigns/checkout", {
+      method: "POST",
+      body: JSON.stringify({campaignId})
+    });
+
+    if (!checkout.approvalUrl || !checkout.approvalUrl.startsWith("https://")) {
+      throw new Error("PayPal did not provide a valid approval link. Your campaign remains a draft.");
+    }
+
+    window.location.assign(checkout.approvalUrl);
+  } catch (error) {
+    showMessage(error.message || "Could not start campaign checkout.", true);
+    launchButton.disabled = false;
+    launchButton.textContent = "Launch Live Campaign";
+    await loadCampaigns();
+  }
+});
+
 refreshButton.addEventListener("click", loadCampaigns);
 
 currencySelect.addEventListener("change", updateBudgetEstimate);
 document.getElementById("campaignReward").addEventListener("input", updateBudgetEstimate);
 document.getElementById("campaignMaxCompletions").addEventListener("input", updateBudgetEstimate);
 
+
+async function handlePayPalReturn() {
+  const params = new URLSearchParams(window.location.search);
+  const paypalStatus = params.get("paypal");
+
+  if (paypalStatus === "cancel") {
+    showMessage(
+      "PayPal checkout was cancelled. No service-fee payment was confirmed. Your campaign remains a draft.",
+      true
+    );
+    window.history.replaceState({}, "", window.location.pathname);
+    return;
+  }
+
+  if (paypalStatus !== "return") return;
+
+  const campaignId = Number(params.get("campaign_id"));
+  const orderId = params.get("token");
+
+  if (!Number.isSafeInteger(campaignId) || campaignId <= 0 || !orderId) {
+    showMessage("The PayPal return details are incomplete. Contact support before retrying payment.", true);
+    return;
+  }
+
+  launchButton.disabled = true;
+  launchButton.textContent = "Verifying payment...";
+  showMessage("Verifying your PayPal service-fee payment. Please wait.");
+
+  try {
+    const result = await campaignRequest("/api/company/campaigns/capture", {
+      method: "POST",
+      body: JSON.stringify({campaignId, orderId})
+    });
+
+    showMessage(
+      result.message ||
+      "Payment verified. Your campaign is awaiting administrator review."
+    );
+
+    window.history.replaceState({}, "", window.location.pathname);
+    await loadCampaigns();
+  } catch (error) {
+    showMessage(
+      error.message || "Payment verification failed. Do not pay again until the payment status has been checked.",
+      true
+    );
+  } finally {
+    launchButton.disabled = false;
+    launchButton.textContent = "Launch Live Campaign";
+  }
+}
+
 addCurrencies();
 updateBudgetEstimate();
-loadCampaigns();
+handlePayPalReturn().then(loadCampaigns);
