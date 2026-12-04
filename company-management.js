@@ -170,6 +170,11 @@ async function loadCompanyStatus(status) {
     const companies = data.companies || [];
     counter.textContent = String(companies.length);
 
+if (status === "pending") {
+  const pendingKpi = document.getElementById("pendingKpi");
+  if (pendingKpi) pendingKpi.textContent = String(companies.length);
+}
+
     if (!companies.length) {
       const empty = document.createElement("p");
       empty.className = "company-empty";
