@@ -664,6 +664,25 @@ font-weight:700;
 font-size:13px;
 }
 
+
+.drafts-overview-card{width:100%;text-align:left;font:inherit;cursor:pointer;border:0}
+.drafts-modal{position:fixed;inset:0;z-index:1000;display:none;place-items:center;padding:18px;background:rgba(5,12,19,.72)}
+.drafts-modal.open{display:grid}
+.drafts-dialog{width:min(720px,100%);max-height:85vh;overflow:auto;background:#fff;color:#243247;border-radius:16px;padding:20px}
+.drafts-dialog-header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.drafts-dialog-header h3{margin:0}
+.drafts-close,.draft-package,.draft-back,.draft-manage{cursor:pointer;border:0;border-radius:8px;padding:10px 14px;font:inherit}
+.drafts-close,.draft-back{background:#e9eef3;color:#243247}
+.draft-packages{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:16px}
+.draft-package{text-align:left;background:#f3f6f9;color:#243247;border:1px solid #dce4eb;padding:15px}
+.draft-package strong,.draft-package span{display:block}
+.draft-package span{margin-top:7px;font-size:13px;color:#526273}
+.draft-details{line-height:1.55;overflow-wrap:anywhere}
+.draft-detail-row{padding:9px 0;border-bottom:1px solid #e5eaf0}
+.draft-detail-row strong{display:block;font-size:12px;color:#657487}
+.draft-detail-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.draft-manage{background:#D4AF37;color:#0B1219;text-decoration:none;font-weight:700;display:inline-block}
+
 </style>
 </head>
 
@@ -718,6 +737,17 @@ font-size:13px;
 </div>
 
 </a>
+<button class="overview-card drafts-overview-card" id="openDraftsBtn" type="button">
+<div class="overview-icon">
+<svg viewBox="0 0 24 24" aria-hidden="true">
+<path d="M4 5h16v14H4zM8 9h8M8 13h8M8 17h5"/>
+</svg>
+</div>
+<h3>Drafts</h3>
+<p>Open and review your saved campaign packages.</p>
+<span class="campaign-management-action">View Drafts</span>
+</button>
+
 <div class="overview-card">
 <div class="overview-top">
 <div class="overview-icon">
@@ -736,6 +766,18 @@ font-size:13px;
 
 </section>
 
+
+
+<div class="drafts-modal" id="draftsModal" aria-hidden="true">
+<div class="drafts-dialog" role="dialog" aria-modal="true" aria-labelledby="draftsModalTitle">
+<div class="drafts-dialog-header">
+<h3 id="draftsModalTitle">Saved Campaign Drafts</h3>
+<button class="drafts-close" id="closeDraftsBtn" type="button">Close</button>
+</div>
+<div id="draftPackages" class="draft-packages">Loading saved drafts...</div>
+<div id="draftDetails" class="draft-details" hidden></div>
+</div>
+</div>
 
 <section class="account-grid">
 
@@ -886,6 +928,145 @@ showError("Unable to connect to EVERREACH. Please try again.");
 }
 }
 
+
+
+const draftsModal = document.getElementById("draftsModal");
+const draftPackages = document.getElementById("draftPackages");
+const draftDetails = document.getElementById("draftDetails");
+
+function draftMoney(minor, currency) {
+  const code = currency || "USD";
+  const digits = new Intl.NumberFormat(undefined, {
+    style: "currency", currency: code
+  }).resolvedOptions().maximumFractionDigits;
+  return new Intl.NumberFormat(undefined, {
+    style: "currency", currency: code
+  }).format(Number(minor || 0) / (10 ** digits));
+}
+
+function addDraftDetail(parent, label, value) {
+  const row = document.createElement("div");
+  row.className = "draft-detail-row";
+  const heading = document.createElement("strong");
+  heading.textContent = label;
+  const content = document.createElement("div");
+  content.textContent = value == null || value === ""
+    ? "Not provided" : String(value);
+  row.append(heading, content);
+  parent.appendChild(row);
+}
+
+function showDraftDetails(campaign) {
+  draftPackages.hidden = true;
+  draftDetails.hidden = false;
+  draftDetails.replaceChildren();
+
+  const heading = document.createElement("h4");
+  heading.textContent = campaign.title || "Untitled campaign";
+  draftDetails.appendChild(heading);
+
+  addDraftDetail(draftDetails, "Description", campaign.description);
+  addDraftDetail(draftDetails, "Instructions", campaign.instructions);
+  addDraftDetail(draftDetails, "Target URL", campaign.target_url);
+  addDraftDetail(draftDetails, "Reward per completion",
+    draftMoney(campaign.reward_per_completion_minor, campaign.currency));
+  addDraftDetail(draftDetails, "Total campaign budget",
+    draftMoney(campaign.total_budget_minor, campaign.currency));
+  addDraftDetail(draftDetails, "Maximum completions", campaign.max_completions);
+  addDraftDetail(draftDetails, "Currency", campaign.currency);
+  addDraftDetail(draftDetails, "Start date", campaign.starts_at);
+  addDraftDetail(draftDetails, "End date", campaign.ends_at);
+
+  const actions = document.createElement("div");
+  actions.className = "draft-detail-actions";
+
+  const back = document.createElement("button");
+  back.type = "button";
+  back.className = "draft-back";
+  back.textContent = "Back to Draft Packages";
+  back.addEventListener("click", () => {
+    draftDetails.hidden = true;
+    draftPackages.hidden = false;
+  });
+
+  const manage = document.createElement("a");
+  manage.className = "draft-manage";
+  manage.href = "/company-campaigns.html";
+  manage.textContent = "Manage, Edit or Launch";
+
+  actions.append(back, manage);
+  draftDetails.appendChild(actions);
+}
+
+async function openDrafts() {
+  draftsModal.classList.add("open");
+  draftsModal.setAttribute("aria-hidden", "false");
+  draftPackages.hidden = false;
+  draftDetails.hidden = true;
+  draftPackages.textContent = "Loading saved drafts...";
+
+  try {
+    const response = await fetch("/api/company/campaigns", {
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+    const result = await response.json();
+
+    if (response.status === 401 || response.status === 403) {
+      window.location.replace("/login.html");
+      return;
+    }
+    if (!response.ok || !result.ok) {
+      throw new Error(result.error || "Could not load saved drafts.");
+    }
+
+    const drafts = (result.campaigns || []).filter(
+      campaign => campaign.status === "draft"
+    );
+    draftPackages.replaceChildren();
+
+    if (!drafts.length) {
+      draftPackages.textContent = "You do not have any saved drafts yet.";
+      return;
+    }
+
+    for (const campaign of drafts) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "draft-package";
+
+      const title = document.createElement("strong");
+      title.textContent = campaign.title || "Untitled campaign";
+
+      const reward = document.createElement("span");
+      reward.textContent = "Reward: " +
+        draftMoney(campaign.reward_per_completion_minor, campaign.currency);
+
+      const limit = document.createElement("span");
+      limit.textContent = "Maximum completions: " + campaign.max_completions;
+
+      card.append(title, reward, limit);
+      card.addEventListener("click", () => showDraftDetails(campaign));
+      draftPackages.appendChild(card);
+    }
+  } catch (error) {
+    draftPackages.textContent = error.message || "Could not load saved drafts.";
+  }
+}
+
+document.getElementById("openDraftsBtn").addEventListener("click", openDrafts);
+
+document.getElementById("closeDraftsBtn").addEventListener("click", () => {
+  draftsModal.classList.remove("open");
+  draftsModal.setAttribute("aria-hidden", "true");
+});
+
+draftsModal.addEventListener("click", event => {
+  if (event.target === draftsModal) {
+    draftsModal.classList.remove("open");
+    draftsModal.setAttribute("aria-hidden", "true");
+  }
+});
 
 loadCompany();
 </script>
