@@ -870,6 +870,10 @@ padding:0;
 <label for="campaignMaxCompletions">Maximum completions</label>
 <input id="campaignMaxCompletions" type="number" min="1" max="1000000" step="1" placeholder="e.g., 500" required>
 </div>
+<div class="campaign-field full">
+<label for="campaignTotalBudget">Total Campaign Budget (Required)</label>
+<input id="campaignTotalBudget" type="number" min="0.01" step="0.01" placeholder="Enter total campaign budget" required>
+</div>
 <div class="campaign-field">
 <label for="campaignStartsAt">Campaign start</label>
 <input id="campaignStartsAt" type="datetime-local">
@@ -894,14 +898,14 @@ padding:0;
 <div class="campaign-total-label">Estimated Total Budget</div>
 <div class="campaign-total" id="campaignEstimatedTotal">USD 0.00</div>
 <div class="campaign-estimated-fee">
-<small>Estimated EVERREACH service fee (25%)</small>
+<small>Estimated EVERREACH service fee (15%)</small>
 <strong id="campaignEstimatedFee">USD 0.00</strong>
 </div>
 <p class="campaign-note">The service fee is calculated from the verified USD budget and paid separately through PayPal before administrator review.</p>
 <div class="company-detail">
 <div><small>Verified USD campaign budget</small><strong id="campaignUsdBudget">Pending draft save</strong></div>
 <div><small>Verified USD reward per completion</small><strong id="campaignUsdReward">Pending draft save</strong></div>
-<div><small>EVERREACH service fee (25%)</small><strong id="campaignPlatformFee">Pending draft save</strong></div>
+<div><small>EVERREACH service fee (15%)</small><strong id="campaignPlatformFee">Pending draft save</strong></div>
 </div>
 <p class="campaign-note">Your company pays participants directly after approving valid campaign completions. The EVERREACH service fee is handled separately before campaign review.</p>
 </section>

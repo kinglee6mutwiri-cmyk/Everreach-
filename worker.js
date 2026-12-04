@@ -1512,7 +1512,14 @@ if (!Number.isSafeInteger(maxCompletions) || maxCompletions < 1 || maxCompletion
 return json({error:"Maximum completions must be between 1 and 1,000,000."},400);
 }
 
-const totalBudgetMinor = rewardMinor * maxCompletions;
+const totalBudgetMinor = parseMoneyToMinorUnits(body.totalBudget, currency);
+if (totalBudgetMinor === null || totalBudgetMinor <= 0) {
+return json({error: "Enter a valid required total campaign budget."}, 400);
+}
+const minimumRequiredBudget = rewardMinor * maxCompletions;
+if (!Number.isSafeInteger(minimumRequiredBudget) || totalBudgetMinor < minimumRequiredBudget) {
+return json({error: "The total campaign budget must cover rewards for all maximum completions."}, 400);
+}
 
 if (!Number.isSafeInteger(totalBudgetMinor) || totalBudgetMinor <= 0) {
 return json({error:"The calculated campaign budget is too large."},400);
@@ -1579,7 +1586,7 @@ try {
     );
 
     const fee = (
-        BigInt(totalBudgetUsdMinor) * 25n + 50n
+        BigInt(totalBudgetUsdMinor) * 15n + 50n
     ) / 100n;
 
     if (fee > BigInt(Number.MAX_SAFE_INTEGER)) {
@@ -1647,6 +1654,277 @@ return json({error:"Could not save the campaign."},500);
 }
 }
 
+
+
+if (path === "/api/company/campaigns/update" && request.method === "POST") {
+  try {
+    const user = await getUser(request, db);
+
+    if (!user || user.role !== "company") {
+      return json({ error: "Company account access required." }, 403);
+    }
+
+    const company = await db.prepare(
+      "SELECT id, verification_status FROM companies WHERE owner_email = ?"
+    ).bind(user.email).first();
+
+    if (!company || company.verification_status !== "approved") {
+      return json({ error: "An approved company account is required." }, 403);
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "Invalid request body." }, 400);
+    }
+
+    const campaignId = Number(body && body.campaignId);
+
+    if (!Number.isSafeInteger(campaignId) || campaignId <= 0) {
+      return json({ error: "Invalid campaign ID." }, 400);
+    }
+
+    const existing = await db.prepare(
+      "SELECT id FROM campaigns WHERE id = ? AND company_id = ? AND status = 'draft'"
+    ).bind(campaignId, company.id).first();
+
+    if (!existing) {
+      return json({ error: "Draft campaign not found." }, 404);
+    }
+
+    const payment = await db.prepare(
+      "SELECT id, status FROM campaign_fee_payments WHERE campaign_id = ? AND company_id = ?"
+    ).bind(campaignId, company.id).first();
+
+    if (payment) {
+      return json({
+        error: "This draft cannot be edited because a PayPal payment record already exists."
+      }, 409);
+    }
+
+    const title = String(body.title || "").trim();
+    const description = String(body.description || "").trim();
+    const instructions = String(body.instructions || "").trim();
+    const targetUrl = String(body.targetUrl || "").trim();
+    const currency = String(body.currency || "").trim().toUpperCase();
+    const maxCompletions = Number(body.maxCompletions);
+
+    if (!/^[A-Z]{3}$/.test(currency) || !getCurrency(currency)) {
+      return json({ error: "Select a supported campaign currency." }, 400);
+    }
+
+    const rewardMinor = parseMoneyToMinorUnits(body.rewardPerCompletion, currency);
+
+    if (!title || title.length > 120) {
+      return json({ error: "Campaign title is required and must not exceed 120 characters." }, 400);
+    }
+
+    if (!description || description.length > 5000) {
+      return json({ error: "Campaign description is required and must not exceed 5000 characters." }, 400);
+    }
+
+    if (!instructions || instructions.length > 5000) {
+      return json({ error: "Campaign instructions are required and must not exceed 5000 characters." }, 400);
+    }
+
+    if (rewardMinor === null) {
+      return json({ error: "Enter a valid positive reward amount." }, 400);
+    }
+
+    if (!Number.isSafeInteger(maxCompletions) || maxCompletions < 1 || maxCompletions > 1000000) {
+      return json({ error: "Maximum completions must be between 1 and 1,000,000." }, 400);
+    }
+
+    const totalBudgetMinor = parseMoneyToMinorUnits(body.totalBudget, currency);
+
+    if (totalBudgetMinor === null || totalBudgetMinor <= 0) {
+      return json({ error: "Enter a valid required total campaign budget." }, 400);
+    }
+
+    const minimumRequiredBudget = rewardMinor * maxCompletions;
+
+    if (!Number.isSafeInteger(minimumRequiredBudget) || totalBudgetMinor < minimumRequiredBudget) {
+      return json({ error: "The total campaign budget must cover rewards for all maximum completions." }, 400);
+    }
+
+    if (!Number.isSafeInteger(totalBudgetMinor)) {
+      return json({ error: "The campaign budget is too large." }, 400);
+    }
+
+    if (targetUrl.length > 2048) {
+      return json({ error: "The target URL is too long." }, 400);
+    }
+
+    if (targetUrl) {
+      try {
+        const parsedUrl = new URL(targetUrl);
+        if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+          return json({ error: "The target URL must use HTTP or HTTPS." }, 400);
+        }
+      } catch {
+        return json({ error: "Enter a valid target URL." }, 400);
+      }
+    }
+
+    const normalizeDate = value => {
+      if (value === undefined || value === null || value === "") return null;
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return undefined;
+      return date.toISOString();
+    };
+
+    const startsAt = normalizeDate(body.startsAt);
+    const endsAt = normalizeDate(body.endsAt);
+
+    if (startsAt === undefined || endsAt === undefined) {
+      return json({ error: "Enter valid campaign start and end dates." }, 400);
+    }
+
+    if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) {
+      return json({ error: "The campaign end date must be after its start date." }, 400);
+    }
+
+    let fx;
+    try {
+      fx = await getUsdExchangeRate(currency);
+    } catch (fxError) {
+      console.error("Campaign update exchange-rate lookup failed:", fxError);
+      return json({
+        error: "Unable to obtain a verified USD exchange rate. Please try again later."
+      }, 503);
+    }
+
+    let totalBudgetUsdMinor;
+    let rewardUsdMinor;
+    let platformFeeUsdMinor;
+
+    try {
+      totalBudgetUsdMinor = convertToUsdMinorUnits(totalBudgetMinor, currency, fx.rate);
+      rewardUsdMinor = convertToUsdMinorUnits(rewardMinor, currency, fx.rate);
+
+      const fee = (BigInt(totalBudgetUsdMinor) * 15n + 50n) / 100n;
+
+      if (fee > BigInt(Number.MAX_SAFE_INTEGER)) {
+        throw new Error("Platform fee is outside the supported range.");
+      }
+
+      platformFeeUsdMinor = Number(fee);
+    } catch (conversionError) {
+      console.error("Campaign update USD conversion failed:", conversionError);
+      return json({
+        error: "Campaign amounts could not be converted safely into USD."
+      }, 400);
+    }
+
+    const now = new Date().toISOString();
+
+    const updated = await db.prepare(
+      "UPDATE campaigns SET title = ?, description = ?, instructions = ?, target_url = ?, currency = ?, total_budget_minor = ?, reward_per_completion_minor = ?, max_completions = ?, total_budget_usd_minor = ?, reward_per_completion_usd_minor = ?, platform_fee_usd_minor = ?, fx_rate_to_usd = ?, fx_provider = ?, fx_rate_timestamp = ?, fx_rate_date = ?, starts_at = ?, ends_at = ?, updated_at = ? WHERE id = ? AND company_id = ? AND status = 'draft'"
+    ).bind(
+      title,
+      description,
+      instructions,
+      targetUrl || null,
+      currency,
+      totalBudgetMinor,
+      rewardMinor,
+      maxCompletions,
+      totalBudgetUsdMinor,
+      rewardUsdMinor,
+      platformFeeUsdMinor,
+      fx.rate,
+      fx.provider,
+      fx.retrievedAt,
+      fx.rateDate,
+      startsAt,
+      endsAt,
+      now,
+      campaignId,
+      company.id
+    ).run();
+
+    if (!updated.meta || updated.meta.changes !== 1) {
+      return json({ error: "The draft could not be updated. Refresh and try again." }, 409);
+    }
+
+    const campaign = await db.prepare(
+      "SELECT id, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, total_budget_usd_minor, reward_per_completion_usd_minor, platform_fee_usd_minor, fx_rate_to_usd, fx_provider, fx_rate_timestamp, fx_rate_date, status, rejection_reason, starts_at, ends_at, created_at, updated_at FROM campaigns WHERE id = ? AND company_id = ?"
+    ).bind(campaignId, company.id).first();
+
+    return json({
+      ok: true,
+      message: "Campaign draft updated successfully. No payment has been made.",
+      campaign
+    });
+  } catch (error) {
+    console.error("Company campaign update failed:", error);
+    return json({ error: "Could not update the campaign draft." }, 500);
+  }
+}
+
+
+if (path === "/api/company/campaigns/delete" && request.method === "POST") {
+  try {
+    const user = await getUser(request, db);
+
+    if (!user || user.role !== "company") {
+      return json({ error: "Company account access required." }, 403);
+    }
+
+    const company = await db.prepare(
+      "SELECT id, verification_status FROM companies WHERE owner_email = ?"
+    ).bind(user.email).first();
+
+    if (!company || company.verification_status !== "approved") {
+      return json({ error: "An approved company account is required." }, 403);
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "Invalid request body." }, 400);
+    }
+
+    const campaignId = Number(body && body.campaignId);
+
+    if (!Number.isSafeInteger(campaignId) || campaignId <= 0) {
+      return json({ error: "Invalid campaign ID." }, 400);
+    }
+
+    const campaign = await db.prepare(
+      "SELECT id FROM campaigns WHERE id = ? AND company_id = ? AND status = 'draft'"
+    ).bind(campaignId, company.id).first();
+
+    if (!campaign) {
+      return json({ error: "Draft campaign not found." }, 404);
+    }
+
+    const payment = await db.prepare(
+      "SELECT id FROM campaign_fee_payments WHERE campaign_id = ? AND company_id = ?"
+    ).bind(campaignId, company.id).first();
+
+    if (payment) {
+      return json({
+        error: "This draft cannot be deleted because a PayPal payment record already exists."
+      }, 409);
+    }
+
+    const result = await db.prepare(
+      "DELETE FROM campaigns WHERE id = ? AND company_id = ? AND status = 'draft'"
+    ).bind(campaignId, company.id).run();
+
+    if (!result.meta || result.meta.changes !== 1) {
+      return json({ error: "The draft could not be deleted. Refresh and try again." }, 409);
+    }
+
+    return json({ ok: true, message: "Campaign draft deleted successfully." });
+  } catch (error) {
+    console.error("Company campaign deletion failed:", error);
+    return json({ error: "Could not delete the campaign draft." }, 500);
+  }
+}
 
 if (path === "/api/company/campaigns/checkout" && request.method === "POST") {
   try {
@@ -1995,7 +2273,7 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
 
       const recoveredAt = existingCapture.update_time || new Date().toISOString();
 
-      await db.prepare(
+      const paymentUpdate = await db.prepare(
         "UPDATE campaign_fee_payments SET status = 'captured', paypal_capture_id = ?, captured_at = ?, updated_at = ? WHERE campaign_id = ? AND company_id = ? AND paypal_order_id = ? AND status IN ('order_created','payer_approved')"
       ).bind(
         existingCapture.id,
@@ -2006,13 +2284,33 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
         orderId
       ).run();
 
-      await db.prepare(
+      if (!paymentUpdate.meta || paymentUpdate.meta.changes !== 1) {
+        const confirmedPayment = await db.prepare(
+          "SELECT status, paypal_capture_id FROM campaign_fee_payments WHERE campaign_id = ? AND company_id = ? AND paypal_order_id = ?"
+        ).bind(campaignId, company.id, orderId).first();
+
+        if (!confirmedPayment || confirmedPayment.status !== "captured" || confirmedPayment.paypal_capture_id !== existingCapture.id) {
+          return json({error:"PayPal payment was verified, but EVERREACH could not confirm the recovered payment record."},409);
+        }
+      }
+
+      const campaignUpdate = await db.prepare(
         "UPDATE campaigns SET status = 'pending_review', updated_at = ? WHERE id = ? AND company_id = ? AND status = 'draft'"
       ).bind(
         new Date().toISOString(),
         campaignId,
         company.id
       ).run();
+
+      if (!campaignUpdate.meta || campaignUpdate.meta.changes !== 1) {
+        const confirmedCampaign = await db.prepare(
+          "SELECT status FROM campaigns WHERE id = ? AND company_id = ?"
+        ).bind(campaignId, company.id).first();
+
+        if (!confirmedCampaign || confirmedCampaign.status !== "pending_review") {
+          return json({error:"Recovered payment is recorded, but campaign submission for administrator review could not be confirmed."},409);
+        }
+      }
 
       return json({
         ok:true,
@@ -2113,24 +2411,44 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
 
   const capturedAt = capture.update_time || new Date().toISOString();
 
-    await db.prepare(
-      "UPDATE campaign_fee_payments SET status = 'captured', paypal_capture_id = ?, captured_at = ?, updated_at = ? WHERE campaign_id = ? AND company_id = ? AND paypal_order_id = ? AND status = 'payer_approved'"
-    ).bind(
-      capture.id,
-      capturedAt,
-      new Date().toISOString(),
-      campaignId,
-      company.id,
-      orderId
-    ).run();
+  const paymentUpdate = await db.prepare(
+    "UPDATE campaign_fee_payments SET status = 'captured', paypal_capture_id = ?, captured_at = ?, updated_at = ? WHERE campaign_id = ? AND company_id = ? AND paypal_order_id = ? AND status = 'payer_approved'"
+  ).bind(
+    capture.id,
+    capturedAt,
+    new Date().toISOString(),
+    campaignId,
+    company.id,
+    orderId
+  ).run();
 
-    await db.prepare(
-      "UPDATE campaigns SET status = 'pending_review', updated_at = ? WHERE id = ? AND company_id = ? AND status = 'draft'"
-    ).bind(
-      new Date().toISOString(),
-      campaignId,
-      company.id
-    ).run();
+  if (!paymentUpdate.meta || paymentUpdate.meta.changes !== 1) {
+    const confirmedPayment = await db.prepare(
+      "SELECT status, paypal_capture_id FROM campaign_fee_payments WHERE campaign_id = ? AND company_id = ? AND paypal_order_id = ?"
+    ).bind(campaignId, company.id, orderId).first();
+
+    if (!confirmedPayment || confirmedPayment.status !== "captured" || confirmedPayment.paypal_capture_id !== capture.id) {
+      return json({error:"PayPal confirmed payment, but EVERREACH could not confirm the saved payment record."},409);
+    }
+  }
+
+  const campaignUpdate = await db.prepare(
+    "UPDATE campaigns SET status = 'pending_review', updated_at = ? WHERE id = ? AND company_id = ? AND status = 'draft'"
+  ).bind(
+    new Date().toISOString(),
+    campaignId,
+    company.id
+  ).run();
+
+  if (!campaignUpdate.meta || campaignUpdate.meta.changes !== 1) {
+    const confirmedCampaign = await db.prepare(
+      "SELECT status FROM campaigns WHERE id = ? AND company_id = ?"
+    ).bind(campaignId, company.id).first();
+
+    if (!confirmedCampaign || confirmedCampaign.status !== "pending_review") {
+      return json({error:"Payment is recorded, but campaign submission for administrator review could not be confirmed."},409);
+    }
+  }
 
     return json({
       ok:true,
