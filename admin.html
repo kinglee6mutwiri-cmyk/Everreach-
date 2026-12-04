@@ -9,38 +9,6 @@
 /* EVERREACH responsive Bento dashboard */
 *{box-sizing:border-box}
 
-/* Real Unsplash photography for dashboard modules */
-#adminWalletSection::before,#campaignManagementCenter::before,
-body>section.card:nth-of-type(5)::before,
-body>section.card:nth-of-type(7)::before,
-body>section.card:nth-of-type(9)::before{
-  content:"";
-  display:block;
-  height:105px;
-  margin:-19px -19px 16px;
-  border-radius:15px 15px 0 0;
-  background-size:cover;
-  background-position:center;
-}
-#adminWalletSection::before{
-  background-image:url("https://images.unsplash.com/photo-1625225233840-695456021cde?auto=format&fit=crop&w=1200&q=80");
-}
-body>section.card:nth-of-type(5)::before{
-  background-image:url("https://images.unsplash.com/photo-1625225233840-695456021cde?auto=format&fit=crop&w=1200&q=80");
-}
-#campaignManagementCenter::before{
-  background-image:url("https://images.unsplash.com/photo-1770048532712-4fde5ef7eb90?auto=format&fit=crop&w=1200&q=80");
-}
-body>section.card:nth-of-type(7)::before{
-  background-image:url("https://images.unsplash.com/photo-1770048532712-4fde5ef7eb90?auto=format&fit=crop&w=1200&q=80");
-}
-body>section.card:nth-of-type(9)::before{
-  background-image:url("https://images.unsplash.com/photo-1506399558188-acca6f8cbf41?auto=format&fit=crop&w=1200&q=80");
-}
-@media(max-width:650px){
-  .card::before{height:85px;margin:-15px -15px 14px}
-}
-
 body{
   margin:0;padding:22px;font-family:Arial,Helvetica,sans-serif;
   color:#243247;background:#edf3f8;min-height:100vh;
@@ -154,6 +122,38 @@ td button{margin:2px}
   .stats{grid-template-columns:1fr 1fr}
 }
 
+
+/* Compact dashboard refinements */
+.admin-bar,.card,.stat{padding:15px}
+.card h2{font-size:17px;margin:0 0 7px}
+.card>p,.admin-identity p{font-size:13px;margin:5px 0 8px}
+.portal-links{gap:7px}
+.portal-links a{padding:9px;font-size:12px}
+button,.button,.secondary,.danger{padding:6px 14px;font-size:13px;border-radius:20px}
+.company-tabs{gap:5px;padding:3px 0 8px}
+.company-tab{flex:0 0 auto;padding:6px 11px;font-size:12px;border-radius:20px}
+.campaign-tabs{gap:6px;padding:3px 0 8px}
+.campaign-tab{flex:0 0 auto;padding:7px 11px;font-size:12px}
+.company-panel{padding:11px}
+#adminWalletSection{grid-column:span 4}
+@media(max-width:900px){
+  #adminWalletSection{grid-column:span 5}
+}
+@media(max-width:650px){
+  .admin-bar,.card,.stat{padding:14px}
+  .portal-links{gap:6px}
+  .portal-links a{padding:8px;font-size:12px}
+  .stat p{font-size:12px}
+  .stat strong{font-size:21px}
+  body>section.card{padding:14px}
+  .company-tab{padding:6px 10px}
+}
+
+
+#adminWalletSection{display:flex;flex-direction:column;gap:9px}
+#adminWalletSection #viewAdminWallet{align-self:flex-start}
+#adminWalletSection .admin-wallet-withdraw{margin-top:auto;padding-top:12px}
+#adminWalletSection .admin-wallet-withdraw button{width:100%}
 </style>
 </head>
 <body>
@@ -180,10 +180,8 @@ td button{margin:2px}
 <div class="portal-area">
 <h2>EVERREACH Portal Access</h2>
 <div class="portal-links">
-<a class="portal-link" href="/" target="_blank" rel="noopener">Public Homepage
-<span>Main EVERREACH website</span></a>
-<a class="portal-link" href="/company-signup.html" target="_blank" rel="noopener">Company Registration
-<span>Register a business account</span></a>
+<a class="portal-link" href="/" target="_blank" rel="noopener">Public Homepage</a>
+<a class="portal-link" href="/company-signup.html" target="_blank" rel="noopener">Company Registration</a>
 </div>
 </div>
 </section>
@@ -207,7 +205,17 @@ td button{margin:2px}
 </div>
 </section>
 
-<section class="card" id="adminWalletSection"><h2>Admin Wallet</h2><p>Wallet records and balances will appear here from verified financial data.</p></section>
+<section class="card" id="adminWalletSection">
+<h2>EVERREACH Admin Wallet</h2>
+<p>Private platform funds and verified wallet records.</p>
+<div id="adminWalletDetails" hidden>
+<p>Wallet balance and transaction records will appear here when connected.</p>
+</div>
+<button class="secondary" id="viewAdminWallet" type="button" onclick="document.getElementById('adminWalletDetails').hidden = !document.getElementById('adminWalletDetails').hidden">View Wallet</button>
+<div class="admin-wallet-withdraw">
+<button class="secondary" type="button" disabled>Withdraw — Setup Pending</button>
+</div>
+</section>
 
 <section class="card" id="paypalConnectionCard">
 <h2>PayPal Business Connection</h2>
