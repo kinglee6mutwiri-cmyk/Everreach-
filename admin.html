@@ -311,6 +311,7 @@ grid-template-columns:1fr;
   <p>Technology Control Center</p>
  </div>
  <div class="actions">
+<button class="secondary" id="dashboardOverview" type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})">Dashboard Overview</button>
 <button class="secondary" id="userDashboard" type="button">User Dashboard</button>
 <button class="secondary" id="refresh">Refresh</button>
 <button class="danger" id="logout">Log out</button>
@@ -343,7 +344,13 @@ grid-template-columns:1fr;
 <p>Control Center</p>
 <strong>ACTIVE</strong>
 </div>
+<div class="stat">
+<p>Admin Wallet</p>
+<a class="secondary" href="#adminWalletSection">View Wallet</a>
+</div>
 </section>
+
+<section class="card" id="adminWalletSection"><h2>Admin Wallet</h2><p>Wallet records and balances will appear here from verified financial data.</p></section>
 
 <section class="card" id="paypalConnectionCard">
 <h2>PayPal Business Connection</h2>
@@ -354,7 +361,29 @@ grid-template-columns:1fr;
 </section>
 
 <section class="card">
-<h2>Company Management Center</h2>
+<h2>Profit &amp; Loss</h2>
+<p>Financial summary based on actual recorded income, fees, expenses and losses.</p>
+<div id="profitLossRecords">Financial records will appear here when connected.</div>
+</section>
+
+<section class="card" id="campaignManagementCenter">
+<h2>Campaign Management Center</h2>
+<div class="company-tabs">
+<button type="button" class="campaign-tab active" data-campaign-tab="review" onclick="document.getElementById('campaignReviewPanel').hidden=false;document.getElementById('campaignPaymentsPanel').hidden=true">Campaign Review</button>
+<button type="button" class="campaign-tab" data-campaign-tab="payments" onclick="document.getElementById('campaignReviewPanel').hidden=true;document.getElementById('campaignPaymentsPanel').hidden=false">Campaign Payments</button>
+</div>
+<div id="campaignReviewPanel">
+<h3>Campaign Review</h3>
+<div id="adminCampaignReview">Campaigns awaiting review will appear here.</div>
+</div>
+<div id="campaignPaymentsPanel" hidden>
+<h3>Campaign Payments</h3>
+<div id="adminCampaignPayments">Verified PayPal service-fee payments will appear here.</div>
+</div>
+</section>
+
+<section class="card">
+<h2>Company Approvals</h2>
 <p>Review applications and manage the verification status of registered companies.</p>
 <div class="company-management">
 <div class="company-tabs" role="tablist" aria-label="Company application status">
@@ -391,13 +420,7 @@ grid-template-columns:1fr;
 </section>
 
 <section class="card">
- <section class="card">
-<h2>Company Withdrawals</h2>
-<p>Review company withdrawal requests. Approval reserves funds but does not mean payment has been sent.</p>
-<button class="secondary" id="refreshWithdrawals" type="button">Refresh Withdrawals</button>
-<div id="withdrawalMessage" role="status" aria-live="polite"></div>
-<div class="company-list" id="adminWithdrawals">Loading withdrawal requests...</div>
-</section>
+
 
 <h2>Registered Users</h2>
  <p>Latest registered accounts. Maximum 200 records per request.</p>
