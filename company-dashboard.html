@@ -684,6 +684,79 @@ font-size:13px;
 .draft-manage{background:#D4AF37;color:#0B1219;text-decoration:none;font-weight:700;display:inline-block}
 
 </style>
+
+<style id="EVERREACH_LIGHT_THEME_V1">
+:root{
+  --bg:#F4F6F9;
+  --panel:#FFFFFF;
+  --inner:#F8FAFC;
+  --gold:#2563EB;
+  --text:#0F172A;
+  --muted:#64748B;
+  --border:#E2E8F0;
+  --green:#166534;
+}
+body{background:var(--bg);color:var(--text)}
+header{background:#0F1E36;color:#FFFFFF;border-bottom:1px solid #243653}
+header button,.logout{background:#FFFFFF;color:#0F1E36;border:0}
+main{max-width:1440px}
+.welcome{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:26px;margin-bottom:24px}
+.welcome small{color:#2563EB;font-weight:700;letter-spacing:1px}
+.welcome h2,.section-title,.panel-heading{color:#0F172A}
+.welcome p,.panel-description{color:#64748B}
+.status.approved{background:#DCFCE7;color:#166534;border:1px solid #BBF7D0}
+.error{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}
+.section-title{font-size:20px;margin-bottom:18px}
+.overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-bottom:30px}
+.overview-card,.panel{background:#FFFFFF;color:#0F172A;border:1px solid #E2E8F0;border-radius:12px;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.overview-card{min-height:150px;padding:20px}
+.overview-card h3{color:#0F172A;font-size:16px}
+.overview-card p{color:#64748B;font-size:13px;line-height:1.6}
+.overview-card::before{display:none}
+.overview-card:hover{border-color:#93C5FD;box-shadow:0 8px 22px rgba(15,23,42,.08);transform:translateY(-2px)}
+.overview-icon{background:#EFF6FF;color:#1E3A8A;border-radius:10px}
+.overview-icon svg{stroke:currentColor}
+.campaign-management-action{color:#2563EB}
+.overview-arrow{color:#64748B}
+.overview-card button,.drafts-overview-card{color:#0F172A}
+.account-grid{gap:20px}
+.panel{padding:24px}
+.detail{background:#F8FAFC;border:1px solid #E2E8F0;color:#0F172A;border-radius:10px}
+.detail small{color:#64748B}
+.detail strong{color:#0F172A}
+.drafts-dialog{background:#FFFFFF;color:#0F172A;border:1px solid #E2E8F0}
+.drafts-dialog h3{color:#0F172A}
+.drafts-close{background:#EFF6FF;color:#1E3A8A}
+footer{color:#64748B}
+footer p{color:#64748B}
+@media(max-width:1023px){
+  .overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:768px){
+  .overview-grid{grid-template-columns:1fr}
+  .welcome{padding:20px}
+  .panel{padding:18px}
+}
+</style>
+
+
+<style id="EVERREACH_MODULE_LAYOUT_V1">
+.company-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:18px 0 28px}
+.kpi-card{background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:7px;min-width:0}
+.kpi-card span{color:#64748B;font-size:13px;font-weight:600}
+.kpi-card strong{color:#0F172A;font-size:27px}
+.kpi-card small{color:#64748B;font-size:11px}
+.module-group{margin:0 0 28px}
+.module-group>h3{color:#0F172A;font-size:17px;margin:0 0 14px}
+.module-group .overview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0}
+.module-group .overview-card{width:100%;min-width:0;text-align:left}
+.module-group button.overview-card{font:inherit;cursor:pointer}
+.module-group .overview-card h3{color:#0F172A}
+.module-group .overview-card p{color:#64748B}
+@media(max-width:1023px){.module-group .overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:768px){.company-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kpi-card{padding:11px 8px}.kpi-card strong{font-size:21px}.kpi-card span{font-size:11px}.kpi-card small{font-size:9px}.module-group .overview-grid{grid-template-columns:1fr}}
+</style>
+
 </head>
 
 <body>
@@ -716,239 +789,18 @@ font-size:13px;
 <div id="error" class="error" role="alert"></div>
 
 <h3 class="section-title">Business Overview</h3>
-
-<section class="overview-grid">
-
-<a class="overview-card-link" href="/company-campaigns.html"><div class="overview-card">
-<div class="overview-top">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<rect x="3" y="4" width="18" height="16" rx="2"/>
-<path d="M8 8h8M8 12h5M8 16h8"/>
-</svg>
+<div class="company-kpis">
+<div class="kpi-card"><span>Active Campaigns</span><strong>—</strong><small>Live data coming soon</small></div>
+<div class="kpi-card"><span>Total Reach</span><strong>—</strong><small>Live data coming soon</small></div>
+<div class="kpi-card"><span>Pending Reviews</span><strong>—</strong><small>Live data coming soon</small></div>
 </div>
-</div>
-<div>
-<h3>Campaign Management</h3>
-<p>Create, edit, delete, launch and monitor your campaigns.</p>
-<span class="campaign-management-action">Open Campaign Management</span>
-</div>
-<span class="overview-arrow" aria-hidden="true">›</span>
-</div>
-
-</a>
-<button class="overview-card drafts-overview-card" id="openDraftsBtn" type="button">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M4 5h16v14H4zM8 9h8M8 13h8M8 17h5"/>
-</svg>
-</div>
-<h3>Drafts</h3>
-<p>Open and review your saved campaign packages.</p>
-<span class="campaign-management-action">View Drafts</span>
-</button>
-
-<div class="overview-card">
-<div class="overview-top">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M3 20V4M3 20h18"/>
-<path d="m7 15 4-4 3 2 6-7"/>
-</svg>
-</div>
-</div>
-<div>
-<h3>Performance Analytics</h3>
-<p>Monitor campaign participation, approved results and performance reports when available.</p>
-</div>
-<span class="overview-arrow" aria-hidden="true">›</span>
-</div>
-
-
-<button class="overview-card drafts-overview-card" id="openNotificationsBtn" type="button">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
-</svg>
-</div>
-<h3>Notifications</h3>
-<p>View important company alerts and campaign updates.</p>
-<span class="campaign-management-action">View Notifications</span>
-</button>
-
-<button class="overview-card drafts-overview-card" id="openSettingsBtn" type="button">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<circle cx="12" cy="12" r="3"/>
-<path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.7z"/>
-</svg>
-</div>
-<h3>Settings</h3>
-<p>Manage your company profile and account preferences.</p>
-<span class="campaign-management-action">Open Settings</span>
-</button>
-
-
-<div class="overview-card">
-<div class="overview-top">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<rect x="4" y="4" width="16" height="16" rx="2"/>
-<path d="M8 9h8M8 13h8M8 17h5"/>
-</svg>
-</div>
-</div>
-<h3>Company Profile</h3>
-<p>View and manage your registered company information.</p>
-</div>
-
-<div class="overview-card">
-<div class="overview-top">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<rect x="4" y="4" width="16" height="16" rx="2"/>
-<path d="M8 9h8M8 13h8M8 17h5"/>
-</svg>
-</div>
-</div>
-<h3>Billing & Payments</h3>
-<p>View service fees, payment records and billing details.</p>
-</div>
-
-<div class="overview-card">
-<div class="overview-top">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<rect x="4" y="4" width="16" height="16" rx="2"/>
-<path d="M8 9h8M8 13h8M8 17h5"/>
-</svg>
-</div>
-</div>
-<h3>Help & Support</h3>
-<p>Get assistance and contact EVERREACH support.</p>
-</div>
-
-<div class="overview-card">
-<div class="overview-top">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<rect x="4" y="4" width="16" height="16" rx="2"/>
-<path d="M8 9h8M8 13h8M8 17h5"/>
-</svg>
-</div>
-</div>
-<h3>Campaign Scheduling</h3>
-<p>Plan campaign start dates, end dates and schedules.</p>
-</div>
-
-<div class="overview-card">
-<div class="overview-top">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<rect x="4" y="4" width="16" height="16" rx="2"/>
-<path d="M8 9h8M8 13h8M8 17h5"/>
-</svg>
-</div>
-</div>
-<h3>Audience Targeting</h3>
-<p>Define the audiences and participants your campaigns need.</p>
-</div>
-
-<div class="overview-card">
-<div class="overview-top">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<rect x="4" y="4" width="16" height="16" rx="2"/>
-<path d="M8 9h8M8 13h8M8 17h5"/>
-</svg>
-</div>
-</div>
-<h3>Participant Management</h3>
-<p>Manage campaign participants and their submissions.</p>
-</div>
-
-<div class="overview-card">
-<div class="overview-top">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<rect x="4" y="4" width="16" height="16" rx="2"/>
-<path d="M8 9h8M8 13h8M8 17h5"/>
-</svg>
-</div>
-</div>
-<h3>Results Verification</h3>
-<p>Review and verify submitted campaign results.</p>
-</div>
-
-<div class="overview-card">
-<div class="overview-top">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<rect x="4" y="4" width="16" height="16" rx="2"/>
-<path d="M8 9h8M8 13h8M8 17h5"/>
-</svg>
-</div>
-</div>
-<h3>Disputes Centre</h3>
-<p>Review and manage campaign disputes and complaints.</p>
-</div>
-
-<div class="overview-card">
-<div class="overview-top">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<rect x="4" y="4" width="16" height="16" rx="2"/>
-<path d="M8 9h8M8 13h8M8 17h5"/>
-</svg>
-</div>
-</div>
-<h3>Campaign Templates</h3>
-<p>Create and reuse campaign templates.</p>
-</div>
-
-<div class="overview-card">
-<div class="overview-top">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<rect x="4" y="4" width="16" height="16" rx="2"/>
-<path d="M8 9h8M8 13h8M8 17h5"/>
-</svg>
-</div>
-</div>
-<h3>Advanced Analytics</h3>
-<p>Explore detailed reports and business performance insights.</p>
-</div>
-
-<div class="overview-card">
-<div class="overview-top">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<rect x="4" y="4" width="16" height="16" rx="2"/>
-<path d="M8 9h8M8 13h8M8 17h5"/>
-</svg>
-</div>
-</div>
-<h3>Team Management</h3>
-<p>Manage team members and company account access.</p>
-</div>
-
-<div class="overview-card">
-<div class="overview-top">
-<div class="overview-icon">
-<svg viewBox="0 0 24 24" aria-hidden="true">
-<rect x="4" y="4" width="16" height="16" rx="2"/>
-<path d="M8 9h8M8 13h8M8 17h5"/>
-</svg>
-</div>
-</div>
-<h3>Security Centre</h3>
-<p>Manage account security and access protection.</p>
-</div>
-
-</section>
-
-
-
+<section class="module-group"><h3>Campaign Operations</h3><div class="overview-grid"><a class="overview-card-link" href="/company-campaigns.html">
+<div class="overview-card"><div class="overview-icon">
+<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+</div><h3>Campaign Management</h3><p>Create, edit, delete, launch and monitor your campaigns.</p>
+<span class="campaign-management-action">Open Campaign Management</span></div></a><button class="overview-card" id="openDraftsBtn" type="button"><div class="overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h3>Drafts</h3><p>Open and review your saved campaign packages.</p><span class="campaign-management-action">View Drafts</span></button><div class="overview-card"><div class="overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h3>Campaign Templates</h3><p>Create and reuse campaign templates.</p></div><div class="overview-card"><div class="overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h3>Campaign Scheduling</h3><p>Plan campaign start dates, end dates and schedules.</p></div><div class="overview-card"><div class="overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h3>Audience Targeting</h3><p>Define the audiences and participants your campaigns need.</p></div></div></section>
+<section class="module-group"><h3>Participants & Insights</h3><div class="overview-grid"><div class="overview-card"><div class="overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h3>Participant Management</h3><p>Manage campaign participants and their submissions.</p></div><div class="overview-card"><div class="overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h3>Results Verification</h3><p>Review and verify submitted campaign results.</p></div><div class="overview-card"><div class="overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h3>Disputes Centre</h3><p>Review and manage campaign disputes and complaints.</p></div><div class="overview-card"><div class="overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h3>Analytics & Reports</h3><p>Monitor campaign participation, results and business performance.</p></div><button class="overview-card" id="openNotificationsBtn" type="button"><div class="overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h3>Notifications</h3><p>View important company alerts and campaign updates.</p><span class="campaign-management-action">View Notifications</span></button></div></section>
+<section class="module-group"><h3>Workspace & Account</h3><div class="overview-grid"><div class="overview-card"><div class="overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h3>Company Profile</h3><p>View and manage your registered company information.</p></div><div class="overview-card"><div class="overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h3>Team Management</h3><p>Manage team members and company account access.</p></div><div class="overview-card"><div class="overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h3>Billing & Payments</h3><p>View service fees, payment records and billing details.</p></div><button class="overview-card" id="openSettingsBtn" type="button"><div class="overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h3>Settings</h3><p>Manage your company profile and account preferences.</p><span class="campaign-management-action">Open Settings</span></button><div class="overview-card"><div class="overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h3>Security Centre</h3><p>Manage account security and access protection.</p></div><div class="overview-card"><div class="overview-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></div><h3>Help & Support</h3><p>Get assistance and contact EVERREACH support.</p></div></div></section>
 <div class="drafts-modal" id="draftsModal" aria-hidden="true">
 <div class="drafts-dialog" role="dialog" aria-modal="true" aria-labelledby="draftsModalTitle">
 <div class="drafts-dialog-header">
