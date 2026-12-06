@@ -1907,7 +1907,7 @@ if (path === "/api/company/campaigns/delete" && request.method === "POST") {
 
     if (payment) {
       return json({
-        error: "This draft cannot be deleted because a PayPal payment record already exists."
+        error: "This draft cannot be deleted because a service-fee payment record already exists."
       }, 409);
     }
 
@@ -2016,7 +2016,7 @@ if (path === "/api/company/campaigns/checkout" && request.method === "POST") {
           existingAmount.currency_code !== "USD" ||
           existingAmount.value !== amount
         ) {
-          return json({error:"The existing PayPal order amount could not be verified."},502);
+          return json({error:"The existing service-fee payment amount could not be verified. Please contact EVERREACH support."},502);
         }
 
         const approval = (existingOrder.links || []).find(
@@ -2040,7 +2040,7 @@ if (path === "/api/company/campaigns/checkout" && request.method === "POST") {
         }
       }
 
-      return json({error:"The existing PayPal order could not be safely resumed. Please contact support."},502);
+      return json({error:"The existing service-fee payment could not be safely resumed. Please contact EVERREACH support."},502);
     }
 
     const now = new Date().toISOString();
@@ -2120,7 +2120,7 @@ if (path === "/api/company/campaigns/checkout" && request.method === "POST") {
       ).bind(new Date().toISOString(), campaignId, company.id).run();
 
       console.error("PayPal order creation failed:", orderData.name || orderData.message || orderResponse.status);
-      return json({error:"PayPal could not create the checkout order. No payment was captured."},502);
+      return json({error:"EVERREACH could not start the service-fee payment. No payment was confirmed."},502);
     }
 
     const approval = (orderData.links || []).find(
@@ -2137,7 +2137,7 @@ if (path === "/api/company/campaigns/checkout" && request.method === "POST") {
     ).run();
 
     if (!approval || !approval.href) {
-      return json({error:"PayPal created an order but did not return an approval link. Please contact support."},502);
+      return json({error:"The service-fee payment was prepared but could not be opened. Please contact EVERREACH support."},502);
     }
 
     return json({
@@ -2147,7 +2147,7 @@ if (path === "/api/company/campaigns/checkout" && request.method === "POST") {
     });
   } catch (error) {
     console.error("Campaign PayPal checkout failed:", error);
-    return json({error:"Could not start PayPal checkout. No payment is confirmed."},500);
+    return json({error:"Could not start the EVERREACH service-fee payment. No payment is confirmed."},500);
   }
 }
 
@@ -2179,7 +2179,7 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
     const orderId = String(body && body.orderId || "").trim();
 
     if (!Number.isSafeInteger(campaignId) || campaignId <= 0 || !orderId || orderId.length > 64) {
-      return json({error:"Invalid campaign or PayPal order reference."},400);
+      return json({error:"Invalid campaign or service-fee payment reference."},400);
     }
 
     const campaign = await db.prepare(
@@ -2199,7 +2199,7 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
     ).bind(campaignId, company.id).first();
 
     if (!payment || payment.paypal_order_id !== orderId) {
-      return json({error:"The PayPal order does not match this campaign."},403);
+      return json({error:"The service-fee payment reference does not match this campaign."},403);
     }
 
     if (Number(payment.amount_usd_minor) !== Number(campaign.platform_fee_usd_minor)) {
@@ -2214,7 +2214,7 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
       return json({
         ok:true,
         status:"pending_review",
-        message:"The service fee was already verified. Your campaign is awaiting administrator review."
+        message:"Your 15% service-fee payment has already been verified. Waiting for Admin Approval."
       });
     }
 
@@ -2237,7 +2237,7 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
     const order = await orderResponse.json();
 
     if (!orderResponse.ok || order.id !== orderId) {
-      return json({error:"Could not verify the PayPal order."},502);
+      return json({error:"EVERREACH could not verify the service-fee payment reference."},502);
     }
 
     const purchaseUnit = order.purchase_units && order.purchase_units[0];
@@ -2251,7 +2251,7 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
       orderAmount.currency_code !== "USD" ||
       orderAmount.value !== expectedAmount
     ) {
-      return json({error:"PayPal order details do not match this campaign's service fee."},409);
+      return json({error:"The payment details do not match this campaign's saved service fee."},409);
     }
 
     if (order.status === "COMPLETED") {
@@ -2268,7 +2268,7 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
         existingCapture.amount.currency_code !== "USD" ||
         existingCapture.amount.value !== expectedAmount
       ) {
-        return json({error:"PayPal reports a completed order, but its capture could not be verified."},502);
+        return json({error:"The payment appears completed, but EVERREACH could not verify the actual payment. Please contact support."},502);
       }
 
       const recoveredAt = existingCapture.update_time || new Date().toISOString();
@@ -2290,7 +2290,7 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
         ).bind(campaignId, company.id, orderId).first();
 
         if (!confirmedPayment || confirmedPayment.status !== "captured" || confirmedPayment.paypal_capture_id !== existingCapture.id) {
-          return json({error:"PayPal payment was verified, but EVERREACH could not confirm the recovered payment record."},409);
+          return json({error:"The payment was verified, but EVERREACH could not confirm its payment record. Please contact support."},409);
         }
       }
 
@@ -2308,19 +2308,19 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
         ).bind(campaignId, company.id).first();
 
         if (!confirmedCampaign || confirmedCampaign.status !== "pending_review") {
-          return json({error:"Recovered payment is recorded, but campaign submission for administrator review could not be confirmed."},409);
+          return json({error:"Payment is recorded, but campaign submission for admin approval could not be confirmed. Please contact EVERREACH support."},409);
         }
       }
 
       return json({
         ok:true,
         status:"pending_review",
-        message:"PayPal's completed payment was verified and recovered. Your campaign is awaiting administrator review."
+        message:"Your 15% service-fee payment has been verified. Waiting for Admin Approval."
       });
     }
 
     if (order.status !== "APPROVED") {
-      return json({error:"PayPal has not confirmed the payer's approval. No capture was made."},409);
+      return json({error:"Payment approval has not been confirmed. No payment was captured."},409);
     }
 
     await db.prepare(
@@ -2402,7 +2402,7 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
         captureData.name || captureData.message || captureResponse.status
       );
       return json({
-        error:"PayPal has not confirmed a completed capture. The payment remains available for verification."
+        error:"EVERREACH has not confirmed the completed payment. The payment remains available for verification."
       },502);
     }
 
@@ -2428,7 +2428,7 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
     ).bind(campaignId, company.id, orderId).first();
 
     if (!confirmedPayment || confirmedPayment.status !== "captured" || confirmedPayment.paypal_capture_id !== capture.id) {
-      return json({error:"PayPal confirmed payment, but EVERREACH could not confirm the saved payment record."},409);
+      return json({error:"The payment was confirmed, but EVERREACH could not verify its saved payment record. Please contact support."},409);
     }
   }
 
@@ -2446,18 +2446,18 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
     ).bind(campaignId, company.id).first();
 
     if (!confirmedCampaign || confirmedCampaign.status !== "pending_review") {
-      return json({error:"Payment is recorded, but campaign submission for administrator review could not be confirmed."},409);
+      return json({error:"Payment is recorded, but submission for admin approval could not be confirmed. Please contact EVERREACH support."},409);
     }
   }
 
     return json({
       ok:true,
       status:"pending_review",
-      message:"PayPal confirmed the service-fee payment. Your campaign is now awaiting administrator review."
+      message:"Your 15% service-fee payment has been verified. Waiting for Admin Approval."
     });
   } catch (error) {
     console.error("Campaign PayPal capture failed:", error);
-    return json({error:"Could not verify and complete the PayPal payment."},500);
+    return json({error:"EVERREACH could not verify and complete the service-fee payment. Please contact support."},500);
   }
 }
 

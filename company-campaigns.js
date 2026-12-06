@@ -178,7 +178,13 @@ function renderCampaigns(campaigns) {
       `Maximum completions: ${campaign.max_completions}`;
 
     const status = document.createElement("p");
-    status.textContent = `Status: ${campaign.status}`;
+    const statusLabels = {
+"draft": "Draft — Not Yet Launched",
+"pending_review": "15% Payment Verification Pending — Waiting for Admin Approval",
+"approved": "Approved — Campaign Ready",
+"rejected": "Rejected — Contact EVERREACH Support"
+};
+status.textContent = `Status: ${statusLabels[campaign.status] || "Under Review"}`;
 
     card.append(heading, description, reward, participants, status);
 
@@ -226,7 +232,7 @@ function renderCampaigns(campaigns) {
           });
 
           if (!checkout.approvalUrl || !checkout.approvalUrl.startsWith("https://")) {
-            throw new Error("PayPal did not provide a valid approval link.");
+            throw new Error("The payment process could not be started. Please try again.");
           }
 
           window.location.assign(checkout.approvalUrl);
@@ -356,7 +362,7 @@ launchButton.addEventListener("click", async () => {
     showMessage(
       "Verified service fee: " +
       formatMoney(saved.campaign.platform_fee_usd_minor, "USD") +
-      ". Preparing PayPal payment..."
+      ". Preparing EVERREACH service-fee payment..."
     );
 
     const checkout = await campaignRequest("/api/company/campaigns/checkout", {
@@ -365,7 +371,7 @@ launchButton.addEventListener("click", async () => {
     });
 
     if (!checkout.approvalUrl || !checkout.approvalUrl.startsWith("https://")) {
-      throw new Error("PayPal did not provide a valid approval link. Your campaign remains a draft.");
+      throw new Error("The payment process could not be started. Please try again. Your campaign remains a draft.");
     }
 
     window.location.assign(checkout.approvalUrl);
@@ -375,6 +381,26 @@ launchButton.addEventListener("click", async () => {
     launchButton.textContent = "Launch Live Campaign";
     await loadCampaigns();
   }
+});
+
+document.getElementById("createAnotherCampaignButton").addEventListener("click", () => {
+editingCampaignId = null;
+form.reset();
+currencySelect.value = "USD";
+updateBudgetEstimate();
+displayVerifiedUsd(null);
+clearMessage();
+document.getElementById("campaignTitle").focus();
+});
+
+document.getElementById("createAnotherCampaignButton").addEventListener("click", () => {
+editingCampaignId = null;
+form.reset();
+currencySelect.value = "USD";
+updateBudgetEstimate();
+displayVerifiedUsd(null);
+clearMessage();
+document.getElementById("campaignTitle").focus();
 });
 
 refreshButton.addEventListener("click", loadCampaigns);
@@ -391,7 +417,7 @@ async function handlePayPalReturn() {
 
   if (paypalStatus === "cancel") {
     showMessage(
-      "PayPal checkout was cancelled. No service-fee payment was confirmed. Your campaign remains a draft.",
+      "Payment was not completed. Your campaign remains a draft.",
       true
     );
     window.history.replaceState({}, "", window.location.pathname);
@@ -404,13 +430,13 @@ async function handlePayPalReturn() {
   const orderId = params.get("token");
 
   if (!Number.isSafeInteger(campaignId) || campaignId <= 0 || !orderId) {
-    showMessage("The PayPal return details are incomplete. Contact support before retrying payment.", true);
+    showMessage("Payment verification details are incomplete. Please contact EVERREACH support.", true);
     return;
   }
 
   launchButton.disabled = true;
   launchButton.textContent = "Verifying payment...";
-  showMessage("Verifying your PayPal service-fee payment. Please wait.");
+  showMessage("Verifying your EVERREACH service-fee payment. Please wait.");
 
   try {
     const result = await campaignRequest("/api/company/campaigns/capture", {
@@ -420,7 +446,7 @@ async function handlePayPalReturn() {
 
     showMessage(
       result.message ||
-      "Payment verified. Your campaign is awaiting administrator review."
+      "15% Payment Verification Pending — Waiting for Admin Approval."
     );
 
     window.history.replaceState({}, "", window.location.pathname);
