@@ -231,7 +231,17 @@ status.textContent = `Status: ${statusLabels[campaign.status] || "Under Review"}
             body: JSON.stringify({ campaignId: campaign.id })
           });
 
-          if (!checkout.approvalUrl || !checkout.approvalUrl.startsWith("https://")) {
+          if (checkout.approved === true && checkout.orderId) {
+const result = await campaignRequest("/api/company/campaigns/capture", {
+method: "POST",
+body: JSON.stringify({ campaignId: campaign.id, orderId: checkout.orderId })
+});
+showMessage(result.message || "Your 15% service-fee payment has been verified. Waiting for Admin Approval.");
+await loadCampaigns();
+return;
+}
+
+if (!checkout.approvalUrl || !checkout.approvalUrl.startsWith("https://")) {
             throw new Error("The payment process could not be started. Please try again.");
           }
 
@@ -370,7 +380,19 @@ launchButton.addEventListener("click", async () => {
       body: JSON.stringify({ campaignId })
     });
 
-    if (!checkout.approvalUrl || !checkout.approvalUrl.startsWith("https://")) {
+    if (checkout.approved === true && checkout.orderId) {
+const result = await campaignRequest("/api/company/campaigns/capture", {
+method: "POST",
+body: JSON.stringify({ campaignId, orderId: checkout.orderId })
+});
+showMessage(result.message || "Your 15% service-fee payment has been verified. Waiting for Admin Approval.");
+await loadCampaigns();
+launchButton.disabled = false;
+launchButton.textContent = "Launch Live Campaign";
+return;
+}
+
+if (!checkout.approvalUrl || !checkout.approvalUrl.startsWith("https://")) {
       throw new Error("The payment process could not be started. Please try again. Your campaign remains a draft.");
     }
 
