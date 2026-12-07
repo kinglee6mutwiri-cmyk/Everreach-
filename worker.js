@@ -1586,7 +1586,7 @@ try {
     );
 
     const fee = (
-        BigInt(totalBudgetUsdMinor) * 15n + 50n
+        BigInt(totalBudgetUsdMinor) * 10n + 50n
     ) / 100n;
 
     if (fee > BigInt(Number.MAX_SAFE_INTEGER)) {
@@ -1803,7 +1803,7 @@ if (path === "/api/company/campaigns/update" && request.method === "POST") {
       totalBudgetUsdMinor = convertToUsdMinorUnits(totalBudgetMinor, currency, fx.rate);
       rewardUsdMinor = convertToUsdMinorUnits(rewardMinor, currency, fx.rate);
 
-      const fee = (BigInt(totalBudgetUsdMinor) * 15n + 50n) / 100n;
+      const fee = (BigInt(totalBudgetUsdMinor) * 10n + 50n) / 100n;
 
       if (fee > BigInt(Number.MAX_SAFE_INTEGER)) {
         throw new Error("Platform fee is outside the supported range.");
@@ -2040,7 +2040,9 @@ if (path === "/api/company/campaigns/checkout" && request.method === "POST") {
         }
       }
 
-      return json({error:"The existing service-fee payment could not be safely resumed. Please contact EVERREACH support."},502);
+      if (payment && payment.status === "order_created" && payment.paypal_order_id) {
+    return json({error:"The existing service-fee payment could not be safely resumed. Please contact EVERREACH support."},502);
+  }
     }
 
     const now = new Date().toISOString();
@@ -2216,7 +2218,7 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
       return json({
         ok:true,
         status:"pending_review",
-        message:"Your 15% service-fee payment has already been verified. Waiting for Admin Approval."
+        message:"Your 10% service-fee payment has already been verified. Waiting for Admin Approval."
       });
     }
 
@@ -2317,7 +2319,7 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
       return json({
         ok:true,
         status:"pending_review",
-        message:"Your 15% service-fee payment has been verified. Waiting for Admin Approval."
+        message:"Your 10% service-fee payment has been verified. Waiting for Admin Approval."
       });
     }
 
@@ -2455,7 +2457,7 @@ if (path === "/api/company/campaigns/capture" && request.method === "POST") {
     return json({
       ok:true,
       status:"pending_review",
-      message:"Your 15% service-fee payment has been verified. Waiting for Admin Approval."
+      message:"Your 10% service-fee payment has been verified. Waiting for Admin Approval."
     });
   } catch (error) {
     console.error("Campaign PayPal capture failed:", error);

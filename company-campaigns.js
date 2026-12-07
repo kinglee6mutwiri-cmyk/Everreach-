@@ -32,13 +32,17 @@ function addCurrencies() {
 }
 
 function updateBudgetEstimate() {
-const budget = Number(document.getElementById("campaignTotalBudget").value);
+const reward = Number(document.getElementById("campaignReward").value);
+const completions = Number(document.getElementById("campaignMaxCompletions").value);
 const currency = currencySelect.value;
 const currencyInfo = CURRENCIES.find(item => item.code === currency);
-const digits = currencyInfo?.minorUnit ?? 2;
-const valid = Number.isFinite(budget) && budget > 0;
-const total = valid ? budget : 0;
-const fee = total * 0.15;
+const digits = currencyInfo?.minorUnits ?? 2;
+
+const valid = Number.isFinite(reward) && reward > 0 &&
+Number.isInteger(completions) && completions > 0;
+
+const total = valid ? reward * completions : 0;
+const fee = total * 0.10;
 
 function formatAmount(amount) {
 try {
@@ -53,9 +57,14 @@ return `${currency} ${amount.toFixed(digits)}`;
 }
 }
 
-document.getElementById("campaignEstimatedTotal").textContent = formatAmount(total);
+document.getElementById("campaignTotalBudget").value =
+valid ? total.toFixed(digits) : "";
+
+document.getElementById("campaignEstimatedTotal").textContent =
+formatAmount(total);
+
 const feeDisplay = document.getElementById("campaignEstimatedFee");
-if (feeDisplay) feeDisplay.textContent = "Save draft to calculate verified USD fee";
+if (feeDisplay) feeDisplay.textContent = formatAmount(fee);
 
 for (const id of ["campaignUsdBudget", "campaignUsdReward", "campaignPlatformFee"]) {
 const element = document.getElementById(id);
@@ -179,10 +188,13 @@ function renderCampaigns(campaigns) {
 
     const status = document.createElement("p");
     const statusLabels = {
-"draft": "Draft — Not Yet Launched",
-"pending_review": "15% Payment Verification Pending — Waiting for Admin Approval",
-"approved": "Approved — Campaign Ready",
-"rejected": "Rejected — Contact EVERREACH Support"
+"draft": "Draft - Saved, Not Launched",
+"payment_pending": "Payment Pending - Awaiting Service-Fee Payment",
+"pending_review": "Pending Review - Payment Verified, Awaiting Admin Approval",
+"approved": "Approved - Approved by Admin",
+"published": "Published - Visible to Users",
+"rejected": "Rejected - " + (campaign.rejection_reason || "Contact EVERREACH Support"),
+"completed": "Completed - Campaign Finished"
 };
 status.textContent = `Status: ${statusLabels[campaign.status] || "Under Review"}`;
 
@@ -236,7 +248,7 @@ const result = await campaignRequest("/api/company/campaigns/capture", {
 method: "POST",
 body: JSON.stringify({ campaignId: campaign.id, orderId: checkout.orderId })
 });
-showMessage(result.message || "Your 15% service-fee payment has been verified. Waiting for Admin Approval.");
+showMessage(result.message || "Your 10% service-fee payment has been verified. Waiting for Admin Approval.");
 await loadCampaigns();
 return;
 }
@@ -385,7 +397,7 @@ const result = await campaignRequest("/api/company/campaigns/capture", {
 method: "POST",
 body: JSON.stringify({ campaignId, orderId: checkout.orderId })
 });
-showMessage(result.message || "Your 15% service-fee payment has been verified. Waiting for Admin Approval.");
+showMessage(result.message || "Your 10% service-fee payment has been verified. Waiting for Admin Approval.");
 await loadCampaigns();
 launchButton.disabled = false;
 launchButton.textContent = "Launch Live Campaign";
@@ -468,7 +480,7 @@ async function handlePayPalReturn() {
 
     showMessage(
       result.message ||
-      "15% Payment Verification Pending — Waiting for Admin Approval."
+      "10% Payment Verification Pending — Waiting for Admin Approval."
     );
 
     window.history.replaceState({}, "", window.location.pathname);
