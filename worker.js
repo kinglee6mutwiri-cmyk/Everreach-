@@ -2104,6 +2104,8 @@ if (path === "/api/company/campaigns/checkout" && request.method === "POST") {
               experience_context: {
                 return_url: returnUrl,
                 cancel_url: cancelUrl,
+                brand_name: "EVERREACH TECHNOLOGIES",
+                landing_page: "GUEST_CHECKOUT",
                 user_action: "PAY_NOW"
               }
             }
