@@ -305,6 +305,115 @@ async function getPayPalAccess(env) {
   };
 }
 
+
+function isCloudinaryImageUrl(value, cloudName) {
+  if (typeof value !== "string" || !value.trim()) return false;
+
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === "https:" &&
+      url.hostname === "res.cloudinary.com" &&
+      url.pathname.startsWith(`/${cloudName}/image/upload/`)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function validateCampaignTheme(theme, cloudName) {
+  if (!theme || typeof theme !== "object" || Array.isArray(theme)) {
+    throw new Error("Invalid campaign theme.");
+  }
+
+  const allowedFonts = ["Inter", "Caveat", "Playfair Display"];
+  const fontFamily = theme.fontFamily || "Inter";
+
+  if (!allowedFonts.includes(fontFamily)) {
+    throw new Error("Select a supported campaign font.");
+  }
+
+  const colors = {
+    accentColor: theme.accentColor || "#F5C542",
+    bgColor: theme.bgColor || "#131826",
+    textColor: theme.textColor || "#FFFFFF"
+  };
+
+  for (const [name, value] of Object.entries(colors)) {
+    if (typeof value !== "string" || !/^#[0-9A-Fa-f]{6}$/.test(value)) {
+      throw new Error(`Invalid campaign ${name}.`);
+    }
+  }
+
+  const logoUrl = theme.logoUrl || null;
+  const bannerUrl = theme.bannerUrl || null;
+
+  if (logoUrl && !isCloudinaryImageUrl(logoUrl, cloudName)) {
+    throw new Error("The company logo must be uploaded through Cloudinary.");
+  }
+
+  if (bannerUrl && !isCloudinaryImageUrl(bannerUrl, cloudName)) {
+    throw new Error("The cover banner must be uploaded through Cloudinary.");
+  }
+
+  return {
+    logoUrl,
+    bannerUrl,
+    fontFamily,
+    ...colors
+  };
+}
+
+function validateCampaignQuestions(questions, cloudName) {
+  if (!Array.isArray(questions) || questions.length > 30) {
+    throw new Error("A campaign can contain up to 30 survey questions.");
+  }
+
+  return questions.map((item, index) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      throw new Error(`Invalid survey question ${index + 1}.`);
+    }
+
+    const text = String(item.text || "").trim();
+    const type = String(item.type || "");
+
+    if (!text || text.length > 500) {
+      throw new Error(`Question ${index + 1} must contain 1 to 500 characters.`);
+    }
+
+    if (!["multiple_choice", "star_rating", "short_text"].includes(type)) {
+      throw new Error(`Question ${index + 1} has an unsupported type.`);
+    }
+
+    let options = [];
+
+    if (type === "multiple_choice") {
+      if (!Array.isArray(item.options) || item.options.length < 2 || item.options.length > 10) {
+        throw new Error(`Question ${index + 1} needs between 2 and 10 answer options.`);
+      }
+
+      options = item.options.map(option => String(option || "").trim());
+
+      if (options.some(option => !option || option.length > 120)) {
+        throw new Error(`Question ${index + 1} has an invalid answer option.`);
+      }
+    }
+
+    const imageUrl = item.imageUrl || null;
+
+    if (imageUrl && !isCloudinaryImageUrl(imageUrl, cloudName)) {
+      throw new Error(`Question ${index + 1} image must be uploaded through Cloudinary.`);
+    }
+
+    return {
+      text,
+      type,
+      options,
+      imageUrl
+    };
+  });
+}
+
 async function api(request, env) {
     const path = new URL(request.url).pathname;
     const db = env.DB;
@@ -1555,7 +1664,7 @@ return json({error:"Your company account is not approved."},403);
 }
 
 const result = await db.prepare(
-"SELECT id, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, total_budget_usd_minor, reward_per_completion_usd_minor, platform_fee_usd_minor, fx_rate_to_usd, fx_provider, fx_rate_timestamp, fx_rate_date, status, rejection_reason, starts_at, ends_at, created_at, updated_at FROM campaigns WHERE company_id = ? ORDER BY updated_at DESC LIMIT 100"
+"SELECT id, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, total_budget_usd_minor, reward_per_completion_usd_minor, platform_fee_usd_minor, fx_rate_to_usd, fx_provider, fx_rate_timestamp, fx_rate_date, theme_json, questions_json, status, rejection_reason, starts_at, ends_at, created_at, updated_at FROM campaigns WHERE company_id = ? ORDER BY updated_at DESC LIMIT 100"
 ).bind(company.id).all();
 
 return json({
@@ -1680,6 +1789,15 @@ if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) {
 return json({error:"The campaign end date must be after its start date."},400);
 }
 
+let theme;
+let questions;
+try {
+theme = validateCampaignTheme(body.theme || {}, env.CLOUDINARY_CLOUD_NAME);
+questions = validateCampaignQuestions(body.questions || [], env.CLOUDINARY_CLOUD_NAME);
+} catch (validationError) {
+return json({error:validationError.message},400);
+}
+
 let fx;
 try {
     fx = await getUsdExchangeRate(currency);
@@ -1726,7 +1844,7 @@ try {
 const now = new Date().toISOString();
 
 const result = await db.prepare(
-    "INSERT INTO campaigns (company_id, created_by, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, total_budget_usd_minor, reward_per_completion_usd_minor, platform_fee_usd_minor, fx_rate_to_usd, fx_provider, fx_rate_timestamp, fx_rate_date, status, starts_at, ends_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?)"
+    "INSERT INTO campaigns (company_id, created_by, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, total_budget_usd_minor, reward_per_completion_usd_minor, platform_fee_usd_minor, fx_rate_to_usd, fx_provider, fx_rate_timestamp, fx_rate_date, theme_json, questions_json, status, starts_at, ends_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?)"
 ).bind(
     company.id,
     user.email,
@@ -1745,6 +1863,8 @@ const result = await db.prepare(
     fx.provider,
     fx.retrievedAt,
     fx.rateDate,
+ JSON.stringify(theme),
+ JSON.stringify(questions),
     startsAt,
     endsAt,
     now,
@@ -1761,7 +1881,7 @@ if (!Number.isSafeInteger(campaignId)) {
 }
 
 const campaign = await db.prepare(
-    "SELECT id, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, total_budget_usd_minor, reward_per_completion_usd_minor, platform_fee_usd_minor, fx_rate_to_usd, fx_provider, fx_rate_timestamp, fx_rate_date, status, starts_at, ends_at, created_at, updated_at FROM campaigns WHERE id = ? AND company_id = ?"
+    "SELECT id, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, total_budget_usd_minor, reward_per_completion_usd_minor, platform_fee_usd_minor, fx_rate_to_usd, fx_provider, fx_rate_timestamp, fx_rate_date, theme_json, questions_json, status, starts_at, ends_at, created_at, updated_at FROM campaigns WHERE id = ? AND company_id = ?"
 ).bind(campaignId, company.id).first();
 
 return json({
@@ -1808,7 +1928,7 @@ if (path === "/api/company/campaigns/update" && request.method === "POST") {
     }
 
     const existing = await db.prepare(
-      "SELECT id FROM campaigns WHERE id = ? AND company_id = ? AND status = 'draft'"
+      "SELECT id, theme_json, questions_json FROM campaigns WHERE id = ? AND company_id = ? AND status = 'draft'"
     ).bind(campaignId, company.id).first();
 
     if (!existing) {
@@ -1939,10 +2059,29 @@ if (path === "/api/company/campaigns/update" && request.method === "POST") {
       }, 400);
     }
 
-    const now = new Date().toISOString();
+    let themeJson = existing.theme_json || "{}";
+  let questionsJson = existing.questions_json || "[]";
+
+  try {
+    if (Object.prototype.hasOwnProperty.call(body, "theme")) {
+      themeJson = JSON.stringify(
+        validateCampaignTheme(body.theme, env.CLOUDINARY_CLOUD_NAME)
+      );
+    }
+
+    if (Object.prototype.hasOwnProperty.call(body, "questions")) {
+      questionsJson = JSON.stringify(
+        validateCampaignQuestions(body.questions, env.CLOUDINARY_CLOUD_NAME)
+      );
+    }
+  } catch (validationError) {
+    return json({ error: validationError.message }, 400);
+  }
+
+  const now = new Date().toISOString();
 
     const updated = await db.prepare(
-      "UPDATE campaigns SET title = ?, description = ?, instructions = ?, target_url = ?, currency = ?, total_budget_minor = ?, reward_per_completion_minor = ?, max_completions = ?, total_budget_usd_minor = ?, reward_per_completion_usd_minor = ?, platform_fee_usd_minor = ?, fx_rate_to_usd = ?, fx_provider = ?, fx_rate_timestamp = ?, fx_rate_date = ?, starts_at = ?, ends_at = ?, updated_at = ? WHERE id = ? AND company_id = ? AND status = 'draft'"
+      "UPDATE campaigns SET title = ?, description = ?, instructions = ?, target_url = ?, currency = ?, total_budget_minor = ?, reward_per_completion_minor = ?, max_completions = ?, total_budget_usd_minor = ?, reward_per_completion_usd_minor = ?, platform_fee_usd_minor = ?, fx_rate_to_usd = ?, fx_provider = ?, fx_rate_timestamp = ?, fx_rate_date = ?, theme_json = ?, questions_json = ?, starts_at = ?, ends_at = ?, updated_at = ? WHERE id = ? AND company_id = ? AND status = 'draft'"
     ).bind(
       title,
       description,
@@ -1959,6 +2098,8 @@ if (path === "/api/company/campaigns/update" && request.method === "POST") {
       fx.provider,
       fx.retrievedAt,
       fx.rateDate,
+    themeJson,
+    questionsJson,
       startsAt,
       endsAt,
       now,
@@ -1971,7 +2112,7 @@ if (path === "/api/company/campaigns/update" && request.method === "POST") {
     }
 
     const campaign = await db.prepare(
-      "SELECT id, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, total_budget_usd_minor, reward_per_completion_usd_minor, platform_fee_usd_minor, fx_rate_to_usd, fx_provider, fx_rate_timestamp, fx_rate_date, status, rejection_reason, starts_at, ends_at, created_at, updated_at FROM campaigns WHERE id = ? AND company_id = ?"
+      "SELECT id, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, total_budget_usd_minor, reward_per_completion_usd_minor, platform_fee_usd_minor, fx_rate_to_usd, fx_provider, fx_rate_timestamp, fx_rate_date, theme_json, questions_json, status, rejection_reason, starts_at, ends_at, created_at, updated_at FROM campaigns WHERE id = ? AND company_id = ?"
     ).bind(campaignId, company.id).first();
 
     return json({
