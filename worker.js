@@ -1412,6 +1412,128 @@ return json({connected:false,error:"Could not connect to PayPal."},502);
 }
 
 
+
+if (path === "/api/company/campaign-media/upload" && request.method === "POST") {
+  try {
+    const user = await getUser(request, db);
+
+    if (!user || user.role !== "company") {
+      return json({error:"Company account access required."},403);
+    }
+
+    const company = await db.prepare(
+      "SELECT id, verification_status FROM companies WHERE owner_email = ?"
+    ).bind(user.email).first();
+
+    if (!company) {
+      return json({error:"Company profile not found."},404);
+    }
+
+    if (company.verification_status !== "approved") {
+      return json({error:"Your company account is not approved."},403);
+    }
+
+    if (!env.CLOUDINARY_CLOUD_NAME ||
+        !env.CLOUDINARY_API_KEY ||
+        !env.CLOUDINARY_API_SECRET) {
+      return json({error:"Image storage is not configured."},503);
+    }
+
+    if (!(request.headers.get("Content-Type") || "").includes("multipart/form-data")) {
+      return json({error:"Send the image as multipart form data."},400);
+    }
+
+    const form = await request.formData();
+    const file = form.get("file");
+
+    if (!file || typeof file.arrayBuffer !== "function") {
+      return json({error:"Image file is required."},400);
+    }
+
+    if (file.size < 1 || file.size > 5 * 1024 * 1024) {
+      return json({error:"Image must be no larger than 5 MB."},413);
+    }
+
+    if (file.type !== "image/png" && file.type !== "image/jpeg") {
+      return json({error:"Only PNG and JPEG images are allowed."},400);
+    }
+
+    const bytes = new Uint8Array(await file.slice(0,8).arrayBuffer());
+    const isPng = bytes.length >= 8 &&
+      bytes[0] === 0x89 && bytes[1] === 0x50 &&
+      bytes[2] === 0x4e && bytes[3] === 0x47 &&
+      bytes[4] === 0x0d && bytes[5] === 0x0a &&
+      bytes[6] === 0x1a && bytes[7] === 0x0a;
+
+    const isJpeg = bytes.length >= 3 &&
+      bytes[0] === 0xff && bytes[1] === 0xd8 &&
+      bytes[2] === 0xff;
+
+    if (!isPng && !isJpeg) {
+      return json({error:"The uploaded file is not a valid PNG or JPEG image."},400);
+    }
+
+    if ((isPng && file.type !== "image/png") ||
+        (isJpeg && file.type !== "image/jpeg")) {
+      return json({error:"Image file type does not match its contents."},400);
+    }
+
+    const cloudName = env.CLOUDINARY_CLOUD_NAME;
+    const timestamp = Math.floor(Date.now() / 1000);
+    const folder = "everreach/campaign-media";
+    const publicId = `${company.id}_${token()}`;
+
+    const signatureInput =
+      `folder=${folder}&public_id=${publicId}&timestamp=${timestamp}` +
+      env.CLOUDINARY_API_SECRET;
+
+    const signatureBytes = await crypto.subtle.digest(
+      "SHA-1",
+      new TextEncoder().encode(signatureInput)
+    );
+
+    const signature = Array.from(new Uint8Array(signatureBytes))
+      .map(b => b.toString(16).padStart(2,"0"))
+      .join("");
+
+    const uploadForm = new FormData();
+    uploadForm.append("file",file,"campaign-image");
+    uploadForm.append("api_key",env.CLOUDINARY_API_KEY);
+    uploadForm.append("timestamp",String(timestamp));
+    uploadForm.append("folder",folder);
+    uploadForm.append("public_id",publicId);
+    uploadForm.append("signature",signature);
+
+    const uploadResponse = await fetch(
+      `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+      {method:"POST",body:uploadForm}
+    );
+
+    const uploaded = await uploadResponse.json().catch(() => ({}));
+
+    if (!uploadResponse.ok || !uploaded.secure_url) {
+      console.error("Cloudinary upload failed.",uploaded.error || uploadResponse.status);
+      return json({error:"Image upload failed. Please try again."},502);
+    }
+
+    await logActivity(
+      db,user.email,user.email,
+      "campaign_media_uploaded",
+      publicId
+    );
+
+    return json({
+      ok:true,
+      url:uploaded.secure_url,
+      publicId:uploaded.public_id,
+      format:uploaded.format
+    });
+  } catch (error) {
+    console.error("Campaign media upload failed.",error);
+    return json({error:"Could not upload campaign image."},500);
+  }
+}
+
 if (path === "/api/company/campaigns" && request.method === "GET") {
 try {
 const user = await getUser(request, db);
