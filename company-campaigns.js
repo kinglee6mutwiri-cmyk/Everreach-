@@ -168,74 +168,118 @@ function renderCampaigns(campaigns) {
     return;
   }
 
-  for (const campaign of campaigns) {
-    const card = document.createElement("article");
-    card.className = "campaign-item";
+  const statusLabels = {
+    draft: "Draft - Saved, Not Launched",
+    payment_pending: "Payment Pending - Awaiting Service-Fee Payment",
+    pending_review: "Pending Review - Payment Verified, Awaiting Admin Approval",
+    approved: "Approved - Approved by Admin",
+    published: "Published - Visible to Users",
+    rejected: "Rejected - Contact EVERREACH Support",
+    completed: "Completed - Campaign Finished"
+  };
 
-    const heading = document.createElement("h4");
-    heading.textContent = campaign.title;
+  function openCampaign(campaign) {
+    const overlay = document.createElement("div");
+    overlay.className = "campaign-modal-backdrop";
 
-    const description = document.createElement("p");
-    description.textContent = campaign.description;
+    const modal = document.createElement("section");
+    modal.className = "campaign-modal";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-labelledby", "campaignModalTitle");
 
-    const reward = document.createElement("p");
-    reward.textContent =
-      `Reward per completion: ${formatMoney(campaign.reward_per_completion_minor, campaign.currency)}`;
+    const header = document.createElement("div");
+    header.className = "campaign-modal-header";
 
-    const participants = document.createElement("p");
-    participants.textContent =
-      `Maximum completions: ${campaign.max_completions}`;
+    const title = document.createElement("h3");
+    title.id = "campaignModalTitle";
+    title.textContent = campaign.title || "Campaign details";
 
-    const status = document.createElement("p");
-    const statusLabels = {
-"draft": "Draft - Saved, Not Launched",
-"payment_pending": "Payment Pending - Awaiting Service-Fee Payment",
-"pending_review": "Pending Review - Payment Verified, Awaiting Admin Approval",
-"approved": "Approved - Approved by Admin",
-"published": "Published - Visible to Users",
-"rejected": "Rejected - " + (campaign.rejection_reason || "Contact EVERREACH Support"),
-"completed": "Completed - Campaign Finished"
-};
-status.textContent = `Status: ${statusLabels[campaign.status] || "Under Review"}`;
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.className = "campaign-modal-close";
+    closeButton.textContent = "×";
+    closeButton.setAttribute("aria-label", "Close campaign details");
 
-    card.append(heading, description, reward, participants, status);
+    function closeModal() {
+      overlay.remove();
+      document.removeEventListener("keydown", handleEscape);
+    }
+
+    function handleEscape(event) {
+      if (event.key === "Escape") closeModal();
+    }
+
+    closeButton.addEventListener("click", closeModal);
+    overlay.addEventListener("click", event => {
+      if (event.target === overlay) closeModal();
+    });
+    document.addEventListener("keydown", handleEscape);
+
+    header.append(title, closeButton);
+
+    const details = document.createElement("div");
+    details.className = "campaign-modal-details";
+
+    function addDetail(label, value) {
+      const item = document.createElement("div");
+      item.className = "campaign-modal-detail";
+
+      const name = document.createElement("span");
+      name.textContent = label;
+
+      const content = document.createElement("strong");
+      content.textContent = value || "Not provided";
+
+      item.append(name, content);
+      details.appendChild(item);
+    }
+
+    addDetail("Description", campaign.description);
+    addDetail(
+      "Reward per completion",
+      formatMoney(campaign.reward_per_completion_minor, campaign.currency)
+    );
+    addDetail("Maximum completions", String(campaign.max_completions));
+    addDetail(
+      "Status",
+      statusLabels[campaign.status] || "Under Review"
+    );
+
+    if (campaign.total_budget_minor != null) {
+      addDetail(
+        "Campaign budget",
+        formatMoney(campaign.total_budget_minor, campaign.currency)
+      );
+    }
+
+    if (campaign.instructions) {
+      addDetail("Instructions", campaign.instructions);
+    }
+
+    if (campaign.target_url) {
+      addDetail("Target URL", campaign.target_url);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "campaign-modal-actions";
+
+    function makeAction(label, symbol, className, handler) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = className;
+      button.textContent = `${symbol} ${label}`;
+      button.addEventListener("click", handler);
+      actions.appendChild(button);
+      return button;
+    }
 
     if (campaign.status === "draft") {
-      const actions = document.createElement("div");
-      actions.className = "campaign-actions";
-
-      const editButton = document.createElement("button");
-      editButton.type = "button";
-      editButton.textContent = "Edit";
-      editButton.addEventListener("click", () => editCampaign(campaign));
-
-      const deleteButton = document.createElement("button");
-      deleteButton.type = "button";
-      deleteButton.textContent = "Delete";
-      deleteButton.addEventListener("click", async () => {
-        if (!window.confirm("Delete this saved campaign draft?")) return;
-
-        deleteButton.disabled = true;
-        try {
-          const result = await campaignRequest("/api/company/campaigns/delete", {
-            method: "POST",
-            body: JSON.stringify({ campaignId: campaign.id })
-          });
-          showMessage(result.message || "Draft deleted.");
-          await loadCampaigns();
-        } catch (error) {
-          showMessage(error.message || "Could not delete this draft.", true);
-          deleteButton.disabled = false;
-        }
-      });
-
-      const launchDraftButton = document.createElement("button");
-      launchDraftButton.type = "button";
-      launchDraftButton.textContent = "Launch";
-      launchDraftButton.addEventListener("click", async () => {
-        launchDraftButton.disabled = true;
-        launchDraftButton.textContent = "Preparing checkout...";
+      makeAction("Launch", "↗", "campaign-modal-launch", async button => {
+        button.disabled = true;
+        button.textContent = "Preparing checkout...";
         clearMessage();
+        closeModal();
 
         try {
           const checkout = await campaignRequest("/api/company/campaigns/checkout", {
@@ -244,35 +288,96 @@ status.textContent = `Status: ${statusLabels[campaign.status] || "Under Review"}
           });
 
           if (checkout.approved === true && checkout.orderId) {
-const result = await campaignRequest("/api/company/campaigns/capture", {
-method: "POST",
-body: JSON.stringify({ campaignId: campaign.id, orderId: checkout.orderId })
-});
-showMessage(result.message || "Your 10% service-fee payment has been verified. Waiting for Admin Approval.");
-await loadCampaigns();
-return;
-}
+            const result = await campaignRequest("/api/company/campaigns/capture", {
+              method: "POST",
+              body: JSON.stringify({
+                campaignId: campaign.id,
+                orderId: checkout.orderId
+              })
+            });
+            showMessage(result.message || "Your 10% service-fee payment has been verified. Waiting for Admin Approval.");
+            await loadCampaigns();
+            return;
+          }
 
-if (!checkout.approvalUrl || !checkout.approvalUrl.startsWith("https://")) {
+          if (!checkout.approvalUrl || !checkout.approvalUrl.startsWith("https://")) {
             throw new Error("The payment process could not be started. Please try again.");
           }
 
           window.location.assign(checkout.approvalUrl);
         } catch (error) {
           showMessage(error.message || "Could not start checkout.", true);
-          launchDraftButton.disabled = false;
-          launchDraftButton.textContent = "Launch";
+          await loadCampaigns();
         }
       });
 
-      actions.append(editButton, deleteButton, launchDraftButton);
-      card.appendChild(actions);
+      makeAction("Edit", "✎", "campaign-modal-edit", () => {
+        closeModal();
+        editCampaign(campaign);
+      });
+
+      makeAction("Delete", "×", "campaign-modal-delete", async button => {
+        if (!window.confirm("Delete this saved campaign draft?")) return;
+
+        button.disabled = true;
+
+        try {
+          const result = await campaignRequest("/api/company/campaigns/delete", {
+            method: "POST",
+            body: JSON.stringify({ campaignId: campaign.id })
+          });
+          closeModal();
+          showMessage(result.message || "Draft deleted.");
+          await loadCampaigns();
+        } catch (error) {
+          showMessage(error.message || "Could not delete this draft.", true);
+          button.disabled = false;
+        }
+      });
     }
+
+    modal.append(header, details);
+
+    if (campaign.status === "draft") {
+      modal.appendChild(actions);
+    }
+
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+    closeButton.focus();
+  }
+
+  for (const campaign of campaigns) {
+    const card = document.createElement("article");
+    card.className = "campaign-item campaign-item-clickable";
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-label", `View campaign: ${campaign.title}`);
+
+    const heading = document.createElement("h4");
+    heading.textContent = campaign.title || "Untitled campaign";
+
+    const status = document.createElement("p");
+    status.className = "campaign-card-status";
+    status.textContent = statusLabels[campaign.status] || "Under Review";
+
+    const reward = document.createElement("p");
+    reward.textContent =
+      `Reward: ${formatMoney(campaign.reward_per_completion_minor, campaign.currency)}`;
+
+    card.append(heading, status, reward);
+
+    card.addEventListener("click", () => openCampaign(campaign));
+    card.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openCampaign(campaign);
+      }
+    });
 
     campaignList.appendChild(card);
   }
 }
-
 async function loadCampaigns() {
     campaignList.textContent = "Loading campaigns...";
 
