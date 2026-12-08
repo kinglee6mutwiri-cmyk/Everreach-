@@ -961,6 +961,11 @@ padding:0;
   }
 }
 
+
+.campaign-modal-backdrop[hidden] { display: none !important; }
+.campaign-form-modal { max-width: 760px; }
+.campaign-form-modal form { margin: 0; }
+
 </style>
 </head>
 <body>
@@ -991,6 +996,12 @@ padding:0;
 <p class="campaign-intro">Complete the campaign details and scheduling. You can save your progress as a draft.</p>
 
 <button class="campaign-button campaign-secondary" id="createAnotherCampaignButton" type="button">+ Create Another Campaign</button>
+<div id="campaignFormModal" class="campaign-modal-backdrop" hidden>
+<section class="campaign-modal campaign-form-modal" role="dialog" aria-modal="true" aria-labelledby="campaignFormModalTitle">
+<div class="campaign-modal-header">
+<h3 id="campaignFormModalTitle">Create or Edit Campaign</h3>
+<button id="closeCampaignFormModal" class="campaign-modal-close" type="button" aria-label="Close campaign form">×</button>
+</div>
 <form id="campaignForm">
 <div class="campaign-step-title">STEP 1: CAMPAIGN DETAILS</div>
 <div class="campaign-fields">
@@ -1045,6 +1056,8 @@ padding:0;
 <button class="campaign-button campaign-secondary" type="submit">Save as Draft</button>
 </div>
 </form>
+</section>
+</div>
 </section>
 
 <aside>

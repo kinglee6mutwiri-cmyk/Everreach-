@@ -7,6 +7,33 @@ const campaignMessage = document.getElementById("campaignMessage");
 const refreshButton = document.getElementById("refreshCampaigns");
 let editingCampaignId = null;
 
+const campaignFormModal = document.getElementById("campaignFormModal");
+
+function openCampaignFormModal() {
+  campaignFormModal.hidden = false;
+  document.body.style.overflow = "hidden";
+  document.getElementById("campaignTitle").focus();
+}
+
+function closeCampaignFormModal() {
+  campaignFormModal.hidden = true;
+  document.body.style.overflow = "";
+  document.getElementById("createAnotherCampaignButton").focus();
+}
+
+document.getElementById("closeCampaignFormModal").addEventListener("click", closeCampaignFormModal);
+
+campaignFormModal.addEventListener("click", event => {
+  if (event.target === campaignFormModal) closeCampaignFormModal();
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !campaignFormModal.hidden) {
+    closeCampaignFormModal();
+  }
+});
+
+
 function showMessage(message, isError = false) {
     campaignMessage.textContent = message;
     campaignMessage.style.display = "block";
@@ -155,7 +182,7 @@ function editCampaign(campaign) {
   }
   updateBudgetEstimate();
   showMessage("Editing saved draft. Save your changes when ready.");
-  form.scrollIntoView({ behavior: "smooth", block: "start" });
+  openCampaignFormModal();
 }
 
 function renderCampaigns(campaigns) {
@@ -269,7 +296,7 @@ function renderCampaigns(campaigns) {
       button.type = "button";
       button.className = className;
       button.textContent = `${symbol} ${label}`;
-      button.addEventListener("click", handler);
+      button.addEventListener("click", event => handler(button, event));
       actions.appendChild(button);
       return button;
     }
@@ -433,6 +460,7 @@ form.addEventListener("submit", async event => {
     displayVerifiedUsd(result.campaign);
     showMessage(result.message || "Campaign draft saved successfully.");
     await loadCampaigns();
+closeCampaignFormModal();
   } catch (error) {
     showMessage(error.message || "Could not save campaign draft.", true);
   } finally {
@@ -504,6 +532,7 @@ body: JSON.stringify({ campaignId, orderId: checkout.orderId })
 });
 showMessage(result.message || "Your 10% service-fee payment has been verified. Waiting for Admin Approval.");
 await loadCampaigns();
+      closeCampaignFormModal();
 launchButton.disabled = false;
 launchButton.textContent = "Launch Live Campaign";
 return;
@@ -523,23 +552,23 @@ if (!checkout.approvalUrl || !checkout.approvalUrl.startsWith("https://")) {
 });
 
 document.getElementById("createAnotherCampaignButton").addEventListener("click", () => {
-editingCampaignId = null;
-form.reset();
-currencySelect.value = "USD";
-updateBudgetEstimate();
-displayVerifiedUsd(null);
-clearMessage();
-document.getElementById("campaignTitle").focus();
+  editingCampaignId = null;
+  form.reset();
+  currencySelect.value = "USD";
+  updateBudgetEstimate();
+  displayVerifiedUsd(null);
+  clearMessage();
+  openCampaignFormModal();
 });
 
 document.getElementById("createAnotherCampaignButton").addEventListener("click", () => {
-editingCampaignId = null;
-form.reset();
-currencySelect.value = "USD";
-updateBudgetEstimate();
-displayVerifiedUsd(null);
-clearMessage();
-document.getElementById("campaignTitle").focus();
+  editingCampaignId = null;
+  form.reset();
+  currencySelect.value = "USD";
+  updateBudgetEstimate();
+  displayVerifiedUsd(null);
+  clearMessage();
+  openCampaignFormModal();
 });
 
 refreshButton.addEventListener("click", loadCampaigns);
