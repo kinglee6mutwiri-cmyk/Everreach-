@@ -10,6 +10,7 @@ let editingCampaignId = null;
 const campaignFormModal = document.getElementById("campaignFormModal");
 
 function openCampaignFormModal() {
+  goToCampaignStep(1);
   campaignFormModal.hidden = false;
   document.body.style.overflow = "hidden";
   document.getElementById("campaignTitle").focus();
@@ -180,6 +181,63 @@ function editCampaign(campaign) {
     const field = document.getElementById(id);
     if (field) field.value = value;
   }
+
+  let theme = {};
+  try {
+    theme = typeof campaign.theme_json === "string"
+      ? JSON.parse(campaign.theme_json)
+      : (campaign.theme_json || {});
+  } catch {
+    theme = {};
+  }
+
+  document.getElementById("campaignFont").value =
+    theme.fontFamily || "Inter";
+  document.getElementById("campaignAccentColor").value =
+    theme.accentColor || "#F5C542";
+  document.getElementById("campaignBgColor").value =
+    theme.bgColor || "#131826";
+  document.getElementById("campaignTextColor").value =
+    theme.textColor || "#FFFFFF";
+  document.getElementById("campaignLogoUrl").value =
+    theme.logoUrl || "";
+  document.getElementById("campaignBannerUrl").value =
+    theme.bannerUrl || "";
+
+  const logoPreview = document.getElementById("campaignPreviewLogo");
+  if (theme.logoUrl) {
+    const img = document.createElement("img");
+    img.src = theme.logoUrl;
+    img.alt = "Company logo";
+    img.style.cssText = "max-width:90px;max-height:55px;object-fit:contain;";
+    logoPreview.replaceChildren(img);
+  } else {
+    logoPreview.textContent = "Company logo preview";
+  }
+
+  document.getElementById("campaignPreviewBanner").style.backgroundImage =
+    theme.bannerUrl ? `url("${theme.bannerUrl}")` : "";
+
+  let savedQuestions = [];
+  try {
+    savedQuestions = typeof campaign.questions_json === "string"
+      ? JSON.parse(campaign.questions_json)
+      : (campaign.questions_json || []);
+  } catch {
+    savedQuestions = [];
+  }
+
+  campaignQuestions = Array.isArray(savedQuestions)
+    ? savedQuestions.map(question => ({
+        text: question.text || "",
+        type: question.type || "multiple_choice",
+        options: Array.isArray(question.options) ? question.options : [],
+        imageUrl: question.imageUrl || null
+      }))
+    : [];
+
+  renderCampaignQuestions();
+  updateCampaignLivePreview();
   updateBudgetEstimate();
   showMessage("Editing saved draft. Save your changes when ready.");
   openCampaignFormModal();
@@ -440,7 +498,16 @@ form.addEventListener("submit", async event => {
     maxCompletions: document.getElementById("campaignMaxCompletions").value,
     totalBudget: document.getElementById("campaignTotalBudget").value,
     startsAt: document.getElementById("campaignStartsAt").value,
-    endsAt: document.getElementById("campaignEndsAt").value
+    endsAt: document.getElementById("campaignEndsAt").value,
+  theme: {
+    fontFamily: document.getElementById("campaignFont").value,
+    accentColor: document.getElementById("campaignAccentColor").value,
+    bgColor: document.getElementById("campaignBgColor").value,
+    textColor: document.getElementById("campaignTextColor").value,
+    logoUrl: document.getElementById("campaignLogoUrl").value || null,
+    bannerUrl: document.getElementById("campaignBannerUrl").value || null
+  },
+  questions: collectCampaignQuestions()
   };
 
   try {
@@ -455,6 +522,8 @@ form.addEventListener("submit", async event => {
 
     editingCampaignId = null;
     form.reset();
+  campaignQuestions = [];
+  renderCampaignQuestions();
     currencySelect.value = "USD";
     updateBudgetEstimate();
     displayVerifiedUsd(result.campaign);
@@ -489,7 +558,16 @@ launchButton.addEventListener("click", async () => {
     maxCompletions: document.getElementById("campaignMaxCompletions").value,
     totalBudget: document.getElementById("campaignTotalBudget").value,
     startsAt: document.getElementById("campaignStartsAt").value,
-    endsAt: document.getElementById("campaignEndsAt").value
+    endsAt: document.getElementById("campaignEndsAt").value,
+  theme: {
+    fontFamily: document.getElementById("campaignFont").value,
+    accentColor: document.getElementById("campaignAccentColor").value,
+    bgColor: document.getElementById("campaignBgColor").value,
+    textColor: document.getElementById("campaignTextColor").value,
+    logoUrl: document.getElementById("campaignLogoUrl").value || null,
+    bannerUrl: document.getElementById("campaignBannerUrl").value || null
+  },
+  questions: collectCampaignQuestions()
   };
 
   try {
@@ -554,6 +632,8 @@ if (!checkout.approvalUrl || !checkout.approvalUrl.startsWith("https://")) {
 document.getElementById("createAnotherCampaignButton").addEventListener("click", () => {
   editingCampaignId = null;
   form.reset();
+  campaignQuestions = [];
+  renderCampaignQuestions();
   currencySelect.value = "USD";
   updateBudgetEstimate();
   displayVerifiedUsd(null);
@@ -564,6 +644,8 @@ document.getElementById("createAnotherCampaignButton").addEventListener("click",
 document.getElementById("createAnotherCampaignButton").addEventListener("click", () => {
   editingCampaignId = null;
   form.reset();
+  campaignQuestions = [];
+  renderCampaignQuestions();
   currencySelect.value = "USD";
   updateBudgetEstimate();
   displayVerifiedUsd(null);
@@ -629,6 +711,357 @@ async function handlePayPalReturn() {
     launchButton.textContent = "Launch Live Campaign";
   }
 }
+
+
+
+async function uploadCampaignImage(file, urlFieldId, previewType) {
+  if (!file) return;
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  try {
+    const response = await fetch("/api/company/campaign-media/upload", {
+      method: "POST",
+      credentials: "same-origin",
+      body: formData
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || !data.ok || !data.url) {
+      throw new Error(data.error || "Image upload failed.");
+    }
+
+    document.getElementById(urlFieldId).value = data.url;
+
+    if (previewType === "banner") {
+      document.getElementById("campaignPreviewBanner").style.backgroundImage =
+        `url("${data.url}")`;
+    }
+
+    if (previewType === "logo") {
+      const logoPreview = document.getElementById("campaignPreviewLogo");
+      const img = document.createElement("img");
+      img.src = data.url;
+      img.alt = "Company logo";
+      img.style.cssText = "max-width:90px;max-height:55px;object-fit:contain;";
+      logoPreview.replaceChildren(img);
+    }
+
+    showMessage("Image uploaded successfully.");
+  } catch (error) {
+    showMessage(error.message || "Image upload failed.", true);
+  }
+}
+
+document.getElementById("campaignLogoFile")?.addEventListener("change", event => {
+  uploadCampaignImage(
+    event.target.files[0],
+    "campaignLogoUrl",
+    "logo"
+  );
+});
+
+document.getElementById("campaignBannerFile")?.addEventListener("change", event => {
+  uploadCampaignImage(
+    event.target.files[0],
+    "campaignBannerUrl",
+    "banner"
+  );
+});
+
+
+let campaignQuestions = [];
+
+function renderCampaignQuestions() {
+  const container = document.getElementById("campaignQuestions");
+  if (!container) return;
+
+  container.replaceChildren();
+
+  campaignQuestions.forEach((question, index) => {
+    const card = document.createElement("div");
+    card.style.cssText = "padding:14px;margin:12px 0;border:1px solid var(--border);border-radius:10px;";
+
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;">
+        <strong>Question ${index + 1}</strong>
+        <button type="button" data-remove-question="${index}">Remove</button>
+      </div>
+      <label>Question text</label>
+      <textarea data-question-text="${index}" maxlength="500"
+        placeholder="Enter your question"></textarea>
+      <label>Question type</label>
+      <select data-question-type="${index}">
+        <option value="multiple_choice">Multiple Choice</option>
+        <option value="star_rating">Star Rating (1–5)</option>
+        <option value="short_text">Short Text</option>
+      </select>
+      <div data-options-wrap="${index}">
+        <label>Answer options (one per line, 2–10 options)</label>
+        <textarea data-question-options="${index}"
+          placeholder="Option 1&#10;Option 2"></textarea>
+      </div>
+      <label>Optional question image (PNG/JPG)</label>
+      <input type="file" accept="image/png,image/jpeg" data-question-image="${index}">
+      <input type="hidden" data-question-image-url="${index}">
+      <small data-question-upload-status="${index}"></small>
+    `;
+
+    container.appendChild(card);
+
+    card.querySelector(`[data-question-text="${index}"]`).value =
+      question.text || "";
+
+    card.querySelector(`[data-question-type="${index}"]`).value =
+      question.type || "multiple_choice";
+
+    card.querySelector(`[data-question-options="${index}"]`).value =
+      (question.options || []).join("\n");
+
+    card.querySelector(`[data-question-image-url="${index}"]`).value =
+      question.imageUrl || "";
+
+    card.querySelector(`[data-question-type="${index}"]`).addEventListener("change", event => {
+      const wrap = card.querySelector(`[data-options-wrap="${index}"]`);
+      wrap.hidden = event.target.value !== "multiple_choice";
+    });
+
+    card.querySelector(`[data-question-type="${index}"]`).dispatchEvent(
+      new Event("change")
+    );
+
+    card.querySelector(`[data-remove-question="${index}"]`).addEventListener("click", () => {
+      campaignQuestions = collectCampaignQuestions();
+      campaignQuestions.splice(index, 1);
+      renderCampaignQuestions();
+    });
+
+    card.querySelector(`[data-question-image="${index}"]`).addEventListener("change", async event => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const status = card.querySelector(`[data-question-upload-status="${index}"]`);
+      status.textContent = "Uploading image...";
+
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const response = await fetch("/api/company/campaign-media/upload", {
+          method: "POST",
+          credentials: "same-origin",
+          body: formData
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok || !data.ok || !data.url) {
+          throw new Error(data.error || "Question image upload failed.");
+        }
+
+        card.querySelector(`[data-question-image-url="${index}"]`).value = data.url;
+        status.textContent = "Image uploaded successfully.";
+      } catch (error) {
+        status.textContent = error.message || "Image upload failed.";
+      }
+    });
+  });
+}
+
+function collectCampaignQuestions() {
+  const container = document.getElementById("campaignQuestions");
+  if (!container) return [];
+
+  return Array.from(container.children).map(card => {
+    const text = card.querySelector("[data-question-text]").value.trim();
+    const type = card.querySelector("[data-question-type]").value;
+    const optionsText = card.querySelector("[data-question-options]").value;
+
+    return {
+      text,
+      type,
+      options: type === "multiple_choice"
+        ? optionsText.split("\n").map(option => option.trim()).filter(Boolean)
+        : [],
+      imageUrl: card.querySelector("[data-question-image-url]").value || null
+    };
+  });
+}
+
+document.getElementById("addCampaignQuestion")?.addEventListener("click", () => {
+  if (campaignQuestions.length >= 30) {
+    showMessage("A campaign can contain up to 30 survey questions.", true);
+    return;
+  }
+
+  campaignQuestions = collectCampaignQuestions();
+  campaignQuestions.push({
+    text: "",
+    type: "multiple_choice",
+    options: [],
+    imageUrl: null
+  });
+
+  renderCampaignQuestions();
+});
+
+renderCampaignQuestions();
+
+let activeCampaignStep = 1;
+
+function goToCampaignStep(step) {
+  activeCampaignStep = Math.max(1, Math.min(4, step));
+
+  document.querySelectorAll("[data-step-panel]").forEach(panel => {
+    panel.style.display =
+      Number(panel.dataset.stepPanel) === activeCampaignStep ? "" : "none";
+  });
+
+  document.querySelectorAll(".campaign-builder-step").forEach(tab => {
+    const active = Number(tab.dataset.step) === activeCampaignStep;
+    tab.classList.toggle("active", active);
+
+    if (active) {
+      tab.setAttribute("aria-current", "step");
+    } else {
+      tab.removeAttribute("aria-current");
+    }
+  });
+
+  if (activeCampaignStep === 4) {
+    updateCampaignReview();
+  }
+}
+
+document.querySelectorAll("[data-step-next]").forEach(button => {
+  button.addEventListener("click", () => {
+    const panel = document.querySelector(
+      `[data-step-panel="${activeCampaignStep}"]`
+    );
+
+    if (panel) {
+      const requiredFields = panel.querySelectorAll(
+        "input[required], select[required], textarea[required]"
+      );
+
+      for (const field of requiredFields) {
+        if (!field.checkValidity()) {
+          field.reportValidity();
+          return;
+        }
+      }
+    }
+
+    goToCampaignStep(activeCampaignStep + 1);
+  });
+});
+
+document.querySelectorAll("[data-step-back]").forEach(button => {
+  button.addEventListener("click", () => {
+    goToCampaignStep(activeCampaignStep - 1);
+  });
+});
+
+goToCampaignStep(1);
+
+function updateCampaignReview() {
+  const summary = document.getElementById("campaignReviewSummary");
+  if (!summary) return;
+
+  summary.replaceChildren();
+
+  function addLine(label, value) {
+    const p = document.createElement("p");
+    const strong = document.createElement("strong");
+    strong.textContent = label;
+    p.append(strong, document.createTextNode(" " + (value || "—")));
+    summary.appendChild(p);
+  }
+
+  addLine("Campaign title:", document.getElementById("campaignTitle").value.trim());
+  addLine("Description:", document.getElementById("campaignDescription").value.trim());
+  addLine("Instructions:", document.getElementById("campaignInstructions").value.trim());
+  addLine("Currency:", currencySelect.value);
+  addLine("Reward per completion:", document.getElementById("campaignReward").value);
+  addLine("Maximum completions:", document.getElementById("campaignMaxCompletions").value);
+  addLine("Total budget:", document.getElementById("campaignTotalBudget").value);
+  addLine("Start date:", document.getElementById("campaignStartsAt").value);
+  addLine("End date:", document.getElementById("campaignEndsAt").value);
+
+  const questions = collectCampaignQuestions();
+  const heading = document.createElement("h4");
+  heading.textContent = `Survey questions (${questions.length})`;
+  summary.appendChild(heading);
+
+  questions.forEach((question, index) => {
+    const item = document.createElement("p");
+    const typeLabels = {
+      multiple_choice: "Multiple Choice",
+      star_rating: "Star Rating (1–5)",
+      short_text: "Short Text"
+    };
+
+    item.textContent =
+      `${index + 1}. ${question.text || "Untitled question"} — ` +
+      (typeLabels[question.type] || question.type);
+
+    summary.appendChild(item);
+
+    if (question.type === "multiple_choice" && question.options.length) {
+      const options = document.createElement("small");
+      options.textContent = "Options: " + question.options.join(", ");
+      summary.appendChild(options);
+    }
+  });
+
+  if (!questions.length) {
+    addLine("Survey:", "No questions added yet.");
+  }
+}
+
+function updateCampaignLivePreview() {
+  const title = document.getElementById("campaignTitle");
+  const description = document.getElementById("campaignDescription");
+  const font = document.getElementById("campaignFont");
+  const accent = document.getElementById("campaignAccentColor");
+  const background = document.getElementById("campaignBgColor");
+  const textColor = document.getElementById("campaignTextColor");
+  const preview = document.getElementById("campaignLivePreview");
+
+  if (!preview) return;
+
+  document.getElementById("campaignPreviewTitle").textContent =
+    title.value.trim() || "Your campaign title";
+
+  document.getElementById("campaignPreviewText").textContent =
+    description.value.trim() || "Your campaign description will appear here.";
+
+  preview.style.fontFamily = font.value + ", sans-serif";
+  preview.style.backgroundColor = background.value;
+  preview.style.color = textColor.value;
+
+  const button = document.getElementById("campaignPreviewButton");
+  button.style.backgroundColor = accent.value;
+}
+
+[
+  "campaignTitle",
+  "campaignDescription",
+  "campaignFont",
+  "campaignAccentColor",
+  "campaignBgColor",
+  "campaignTextColor"
+].forEach(id => {
+  const field = document.getElementById(id);
+  if (field) {
+    field.addEventListener("input", updateCampaignLivePreview);
+    field.addEventListener("change", updateCampaignLivePreview);
+  }
+});
+
+updateCampaignLivePreview();
 
 addCurrencies();
 updateBudgetEstimate();

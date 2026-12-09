@@ -708,6 +708,44 @@ color:var(--muted);
 line-height:1.6;
 margin-bottom:20px;
 }
+.campaign-builder-steps{
+display:grid;
+grid-template-columns:repeat(4,minmax(0,1fr));
+gap:8px;
+margin:18px 0 22px;
+}
+.campaign-builder-step{
+display:flex;
+align-items:center;
+gap:7px;
+padding:10px 7px;
+border:1px solid var(--border);
+border-radius:8px;
+color:var(--muted);
+font-size:11px;
+min-width:0;
+}
+.campaign-builder-step span{
+display:grid;
+place-items:center;
+width:23px;
+height:23px;
+flex:0 0 23px;
+border-radius:50%;
+background:var(--border);
+font-weight:700;
+}
+.campaign-builder-step.active{
+border-color:var(--gold);
+color:var(--gold);
+}
+.campaign-builder-step.active span{
+background:var(--gold);
+color:#131826;
+}
+@media(max-width:560px){
+.campaign-builder-steps{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
 .campaign-step-title{
 font-size:12px;
 letter-spacing:1.2px;
@@ -1002,8 +1040,59 @@ padding:0;
 <h3 id="campaignFormModalTitle">Create or Edit Campaign</h3>
 <button id="closeCampaignFormModal" class="campaign-modal-close" type="button" aria-label="Close campaign form">×</button>
 </div>
+<div class="campaign-builder-steps" aria-label="Campaign creation steps">
+<div class="campaign-builder-step active" data-step="1"><span>1</span> Brand &amp; Design</div>
+<div class="campaign-builder-step" data-step="2"><span>2</span> Survey</div>
+<div class="campaign-builder-step" data-step="3"><span>3</span> Budget</div>
+<div class="campaign-builder-step" data-step="4"><span>4</span> Review &amp; Launch</div>
+</div>
 <form id="campaignForm">
-<div class="campaign-step-title">STEP 1: CAMPAIGN DETAILS</div>
+<div class="campaign-step-panel" data-step-panel="1"><div class="campaign-step-title">STEP 1: BRAND &amp; DESIGN</div>
+<div class="campaign-fields">
+<div class="campaign-field">
+<label for="campaignLogoFile">Company logo (PNG/JPG)</label>
+<input id="campaignLogoFile" type="file" accept="image/png,image/jpeg">
+<input id="campaignLogoUrl" type="hidden">
+</div>
+<div class="campaign-field">
+<label for="campaignBannerFile">Cover banner (PNG/JPG)</label>
+<input id="campaignBannerFile" type="file" accept="image/png,image/jpeg">
+<input id="campaignBannerUrl" type="hidden">
+<input id="campaignBannerUrl" type="hidden">
+</div>
+<div class="campaign-field">
+<label for="campaignFont">Campaign font</label>
+<select id="campaignFont">
+<option value="Inter">Inter</option>
+<option value="Caveat">Caveat</option>
+<option value="Playfair Display">Playfair Display</option>
+</select>
+</div>
+<div class="campaign-field">
+<label for="campaignAccentColor">Accent / button color</label>
+<input id="campaignAccentColor" type="color" value="#F5C542">
+</div>
+<div class="campaign-field">
+<label for="campaignBgColor">Card background</label>
+<input id="campaignBgColor" type="color" value="#131826">
+</div>
+<div class="campaign-field">
+<label for="campaignTextColor">Text color</label>
+<input id="campaignTextColor" type="color" value="#FFFFFF">
+</div>
+</div>
+<div class="campaign-field full">
+<label>Live campaign preview</label>
+<div id="campaignLivePreview" style="padding:18px;border:1px solid var(--border);border-radius:10px;background:#131826;color:#FFFFFF;font-family:Inter,sans-serif;">
+<div id="campaignPreviewBanner" style="height:75px;border-radius:7px;background:#202A3B;margin-bottom:12px;background-size:cover;background-position:center;"></div>
+<div id="campaignPreviewLogo" style="font-size:12px;margin-bottom:10px;">Company logo preview</div>
+<h3 id="campaignPreviewTitle" style="margin:0 0 8px;font-size:18px;">Your campaign title</h3>
+<p id="campaignPreviewText" style="margin:0;font-size:13px;opacity:.85;">Your campaign description will appear here.</p>
+<button id="campaignPreviewButton" type="button" style="margin-top:14px;padding:9px 15px;border:0;border-radius:6px;background:#F5C542;color:#131826;font-weight:700;">Sample action</button>
+</div>
+</div>
+<div class="campaign-step-title">CAMPAIGN DETAILS</div>
+<div class="campaign-fields">
 <div class="campaign-fields">
 <div class="campaign-field full">
 <label for="campaignTitle">Campaign title</label>
@@ -1023,7 +1112,23 @@ padding:0;
 </div>
 </div>
 
-<div class="campaign-step-title">STEP 2: BUDGET &amp; SCHEDULING</div>
+<div class="campaign-step-navigation">
+<button type="button" class="campaign-button campaign-secondary" data-step-back>Back</button>
+<button type="button" class="campaign-button campaign-launch" data-step-next>Next: Survey</button>
+</div>
+</div>
+<div class="campaign-step-panel" data-step-panel="2"><div class="campaign-step-title">STEP 2: INTERACTIVE SURVEY</div>
+<div class="campaign-field full">
+<label>Survey questions</label>
+<div id="campaignQuestions"></div>
+<button type="button" class="campaign-button campaign-secondary" id="addCampaignQuestion">+ Add Question</button>
+</div>
+<div class="campaign-step-navigation">
+<button type="button" class="campaign-button campaign-secondary" data-step-back>Back</button>
+<button type="button" class="campaign-button campaign-launch" data-step-next>Next: Budget</button>
+</div>
+</div>
+<div class="campaign-step-panel" data-step-panel="3"><div class="campaign-step-title">STEP 3: BUDGET &amp; SCHEDULING</div>
 <div class="campaign-fields">
 <div class="campaign-field">
 <label for="campaignCurrency">Reward currency</label>
@@ -1051,9 +1156,25 @@ padding:0;
 </div>
 </div>
 
+<div class="campaign-step-navigation">
+<button type="button" class="campaign-button campaign-secondary" data-step-back>Back</button>
+<button type="button" class="campaign-button campaign-launch" data-step-next>Next: Review</button>
+</div>
+</div>
+<div class="campaign-step-panel" data-step-panel="4">
+<div class="campaign-step-navigation">
+<button type="button" class="campaign-button campaign-secondary" data-step-back>Back</button>
+</div><div class="campaign-step-title">STEP 4: REVIEW &amp; LAUNCH</div>
+<div class="campaign-field full">
+<label>Campaign review</label>
+<div id="campaignReviewSummary" style="padding:16px;border:1px solid var(--border);border-radius:10px;">
+<p>Your campaign preview and survey questions will appear here.</p>
+</div>
+</div>
 <div class="campaign-actions">
 <button class="campaign-button campaign-launch" id="launchCampaignButton" type="button">Launch Live Campaign</button>
 <button class="campaign-button campaign-secondary" type="submit">Save as Draft</button>
+</div>
 </div>
 </form>
 </section>
