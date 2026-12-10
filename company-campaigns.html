@@ -1073,6 +1073,208 @@ padding:0;
   font-size:10px;
 }
 
+
+/* EVERREACH custom theme color controls */
+.campaign-color-control{
+display:flex;
+align-items:center;
+gap:10px;
+height:44px;
+padding:5px 9px;
+background:#111622;
+border:1px solid #334155;
+border-radius:9px;
+}
+.campaign-color-swatch{
+width:30px;
+height:30px;
+flex:0 0 30px;
+border:2px solid #64748B;
+border-radius:7px;
+background:#F5C542;
+cursor:pointer;
+}
+.campaign-color-hex{
+flex:1;
+width:0!important;
+min-width:0;
+height:32px;
+padding:5px 8px!important;
+background:transparent!important;
+border:0!important;
+outline:none;
+color:#F8FAFC!important;
+font-family:monospace!important;
+font-size:13px!important;
+}
+.campaign-color-open{
+border:1px solid #475569;
+border-radius:6px;
+padding:6px 10px;
+background:#1E293B;
+color:#F8FAFC;
+font-size:11px;
+cursor:pointer;
+}
+.campaign-advanced-colors{
+padding:12px;
+background:#111622;
+border:1px solid #293548;
+border-radius:9px;
+}
+.campaign-advanced-colors summary{
+color:#F5C542;
+font-size:12px;
+font-weight:700;
+cursor:pointer;
+}
+.campaign-advanced-colors > .campaign-fields{
+margin-top:14px;
+}
+
+
+/* EVERREACH custom color picker popover */
+.campaign-color-popover{
+position:relative;
+width:100%;
+max-width:360px;
+padding:16px;
+margin:12px 0;
+background:#141926;
+border:1px solid #39465C;
+border-radius:12px;
+box-shadow:0 16px 40px rgba(0,0,0,.4);
+color:#F8FAFC;
+z-index:20;
+}
+.campaign-color-popover[hidden]{display:none!important;}
+.campaign-color-popover-head{
+display:flex;
+align-items:center;
+justify-content:space-between;
+margin-bottom:15px;
+}
+.campaign-color-popover-head strong{font-size:13px;}
+.campaign-color-popover-head button{
+background:transparent;
+border:0;
+color:#CBD5E1;
+font-size:22px;
+cursor:pointer;
+}
+.campaign-color-swatches{
+display:grid;
+grid-template-columns:repeat(5,1fr);
+gap:10px;
+margin-bottom:16px;
+}
+.campaign-color-swatches button{
+width:100%;
+height:32px;
+border:2px solid #64748B;
+border-radius:7px;
+cursor:pointer;
+}
+.campaign-color-popover label{
+display:block;
+margin:10px 0 6px;
+color:#CBD5E1;
+font-size:11px;
+}
+.campaign-color-popover input[type="color"]{
+width:100%;
+height:38px;
+padding:3px;
+background:#111622;
+border:1px solid #39465C;
+border-radius:7px;
+}
+.campaign-color-popover input[type="text"]{
+width:100%;
+height:38px;
+padding:8px 10px;
+background:#111622;
+border:1px solid #39465C;
+border-radius:7px;
+color:#FFFFFF;
+font-family:monospace;
+}
+.campaign-color-contrast{
+margin-top:12px;
+padding:9px;
+background:#10271F;
+border:1px solid #176B4A;
+border-radius:7px;
+color:#6EE7B7;
+font-size:11px;
+font-weight:700;
+}
+.campaign-color-contrast.low{
+background:#332319;
+border-color:#A16207;
+color:#FCD34D;
+}
+.campaign-color-popover-actions{
+display:flex;
+justify-content:flex-end;
+gap:9px;
+margin-top:16px;
+}
+.campaign-color-popover-actions button{
+padding:9px 15px;
+border:1px solid #475569;
+border-radius:7px;
+background:#1E293B;
+color:#F8FAFC;
+font-weight:600;
+cursor:pointer;
+}
+.campaign-color-popover-actions #campaignColorApply{
+background:#F5B82E;
+border-color:#F5B82E;
+color:#171717;
+}
+
+
+/* EVERREACH custom color picker sliders */
+.campaign-color-popover input[type="range"]{
+width:100%;
+height:10px;
+margin:9px 0 15px;
+padding:0;
+border:0;
+border-radius:20px;
+appearance:none;
+-webkit-appearance:none;
+cursor:pointer;
+}
+#campaignColorHue{
+background:linear-gradient(to right,
+#EF4444,#F97316,#EAB308,#22C55E,
+#06B6D4,#3B82F6,#8B5CF6,#EC4899,#EF4444);
+}
+#campaignColorShade{
+background:linear-gradient(to right,#000000,#808080,#FFFFFF);
+}
+.campaign-color-popover input[type="range"]::-webkit-slider-thumb{
+appearance:none;
+-webkit-appearance:none;
+width:18px;
+height:18px;
+border:3px solid #FFFFFF;
+border-radius:50%;
+background:#F5B82E;
+box-shadow:0 1px 5px rgba(0,0,0,.5);
+}
+.campaign-color-popover input[type="range"]::-moz-range-thumb{
+width:14px;
+height:14px;
+border:3px solid #FFFFFF;
+border-radius:50%;
+background:#F5B82E;
+box-shadow:0 1px 5px rgba(0,0,0,.5);
+}
+
 </style>
 </head>
 <body>
@@ -1148,19 +1350,68 @@ padding:0;
 <option value="Playfair Display">Playfair Display</option>
 </select>
 </div>
+<div class="campaign-field full">
+<label>Brand Accent Color</label>
+<div class="campaign-color-control" data-color-control="campaignAccentColor">
+<button type="button" class="campaign-color-swatch" aria-label="Choose accent color"></button>
+<input class="campaign-color-hex" type="text" value="#F5C542" maxlength="7" aria-label="Accent color hex">
+<input id="campaignAccentColor" type="hidden" value="#F5C542">
+<button type="button" class="campaign-color-open">Choose</button>
+</div>
+</div>
+<details class="campaign-advanced-colors campaign-field full">
+<summary>Advanced Theme Colors</summary>
+<div class="campaign-fields">
 <div class="campaign-field">
-<label for="campaignAccentColor">Accent / button color</label>
-<input id="campaignAccentColor" type="color" value="#F5C542">
+<label>Card Background</label>
+<div class="campaign-color-control" data-color-control="campaignBgColor">
+<button type="button" class="campaign-color-swatch" aria-label="Choose card background"></button>
+<input class="campaign-color-hex" type="text" value="#131826" maxlength="7" aria-label="Card background hex">
+<input id="campaignBgColor" type="hidden" value="#131826">
+<button type="button" class="campaign-color-open">Choose</button>
+</div>
 </div>
 <div class="campaign-field">
-<label for="campaignBgColor">Card background</label>
-<input id="campaignBgColor" type="color" value="#131826">
+<label>Text Color</label>
+<div class="campaign-color-control" data-color-control="campaignTextColor">
+<button type="button" class="campaign-color-swatch" aria-label="Choose text color"></button>
+<input class="campaign-color-hex" type="text" value="#FFFFFF" maxlength="7" aria-label="Text color hex">
+<input id="campaignTextColor" type="hidden" value="#FFFFFF">
+<button type="button" class="campaign-color-open">Choose</button>
 </div>
-<div class="campaign-field">
-<label for="campaignTextColor">Text color</label>
-<input id="campaignTextColor" type="color" value="#FFFFFF">
 </div>
 </div>
+</details>
+</div>
+<div id="campaignColorPopover" class="campaign-color-popover" hidden>
+  <div class="campaign-color-popover-head">
+    <strong>Choose your brand color</strong>
+    <button type="button" id="campaignColorClose" aria-label="Close">×</button>
+  </div>
+  <div class="campaign-color-swatches">
+    <button type="button" data-color="#F5B82E" style="background:#F5B82E" aria-label="Gold"></button>
+    <button type="button" data-color="#10B981" style="background:#10B981" aria-label="Emerald"></button>
+    <button type="button" data-color="#3B82F6" style="background:#3B82F6" aria-label="Royal blue"></button>
+    <button type="button" data-color="#8B5CF6" style="background:#8B5CF6" aria-label="Violet"></button>
+    <button type="button" data-color="#F43F5E" style="background:#F43F5E" aria-label="Rose"></button>
+    <button type="button" data-color="#FFFFFF" style="background:#FFFFFF" aria-label="White"></button>
+    <button type="button" data-color="#1E293B" style="background:#1E293B" aria-label="Slate"></button>
+    <button type="button" data-color="#131826" style="background:#131826" aria-label="Navy"></button>
+    <button type="button" data-color="#06B6D4" style="background:#06B6D4" aria-label="Cyan"></button>
+    <button type="button" data-color="#F97316" style="background:#F97316" aria-label="Orange"></button>
+  </div>
+  <label for="campaignColorShade">Custom shade</label>
+  <input id="campaignColorHue" type="range" min="0" max="360" value="43" aria-label="Color hue">
+<input id="campaignColorShade" type="range" min="15" max="90" value="57" aria-label="Color shade">
+  <label for="campaignColorHex">Hex color</label>
+  <input id="campaignColorHex" type="text" value="#F5B82E" maxlength="7">
+  <div id="campaignColorContrast" class="campaign-color-contrast">Good Contrast ✓</div>
+  <div class="campaign-color-popover-actions">
+    <button type="button" id="campaignColorCancel">Cancel</button>
+    <button type="button" id="campaignColorApply">Apply</button>
+  </div>
+</div>
+
 <div class="campaign-field full">
 <label>Live campaign preview</label>
 <div id="campaignLivePreview" style="padding:18px;border:1px solid var(--border);border-radius:10px;background:#131826;color:#FFFFFF;font-family:Inter,sans-serif;">

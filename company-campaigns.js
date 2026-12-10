@@ -204,7 +204,17 @@ function editCampaign(campaign) {
   document.getElementById("campaignBannerUrl").value =
     theme.bannerUrl || "";
 
-    updateCampaignImagePreview("campaignLogoUrl", "logo", theme.logoUrl || "");
+    ["campaignAccentColor", "campaignBgColor", "campaignTextColor"].forEach(id => {
+  const control = document.querySelector(`[data-color-control="${id}"]`);
+  const hidden = document.getElementById(id);
+  if (!control || !hidden) return;
+  const swatch = control.querySelector(".campaign-color-swatch");
+  const hexInput = control.querySelector(".campaign-color-hex");
+  if (swatch) swatch.style.backgroundColor = hidden.value;
+  if (hexInput) hexInput.value = hidden.value;
+});
+
+updateCampaignImagePreview("campaignLogoUrl", "logo", theme.logoUrl || "");
     updateCampaignImagePreview("campaignBannerUrl", "banner", theme.bannerUrl || "");
 
   const logoPreview = document.getElementById("campaignPreviewLogo");
@@ -1056,6 +1066,226 @@ function updateCampaignReview() {
   if (!questions.length) {
     addLine("Survey:", "No questions added yet.");
   }
+}
+
+
+// EVERREACH custom campaign color picker
+let activeCampaignColorId = null;
+let originalCampaignColor = "";
+let draftCampaignColor = "#F5B82E";
+
+const campaignColorPopover = document.getElementById("campaignColorPopover");
+const campaignColorHex = document.getElementById("campaignColorHex");
+const campaignColorHue = document.getElementById("campaignColorHue");
+const campaignColorShade = document.getElementById("campaignColorShade");
+const campaignColorContrast = document.getElementById("campaignColorContrast");
+
+function validCampaignHex(value) {
+  return /^#[0-9A-Fa-f]{6}$/.test(value);
+}
+
+function campaignHexToRgb(hex) {
+  return {
+    r: parseInt(hex.slice(1, 3), 16),
+    g: parseInt(hex.slice(3, 5), 16),
+    b: parseInt(hex.slice(5, 7), 16)
+  };
+}
+
+function campaignRgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  let h = 0;
+  let sat = 0;
+  const light = (max + min) / 2;
+
+  if (delta) {
+    sat = delta / (1 - Math.abs(2 * light - 1));
+    if (max === r) h = 60 * (((g - b) / delta) % 6);
+    else if (max === g) h = 60 * ((b - r) / delta + 2);
+    else h = 60 * ((r - g) / delta + 4);
+  }
+
+  return { h: (h + 360) % 360, s: sat * 100, l: light * 100 };
+}
+
+function campaignHslToHex(h, s, l) {
+  s /= 100;
+  l /= 100;
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs((h / 60) % 2 - 1));
+  const m = l - c / 2;
+  let rgb;
+
+  if (h < 60) rgb = [c, x, 0];
+  else if (h < 120) rgb = [x, c, 0];
+  else if (h < 180) rgb = [0, c, x];
+  else if (h < 240) rgb = [0, x, c];
+  else if (h < 300) rgb = [x, 0, c];
+  else rgb = [c, 0, x];
+
+  return "#" + rgb.map(v =>
+    Math.round((v + m) * 255).toString(16).padStart(2, "0")
+  ).join("").toUpperCase();
+}
+
+function campaignLuminance(hex) {
+  const rgb = campaignHexToRgb(hex);
+  const values = [rgb.r, rgb.g, rgb.b].map(v => {
+    v /= 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * values[0] + 0.7152 * values[1] + 0.0722 * values[2];
+}
+
+function campaignContrastRatio(a, b) {
+  const one = campaignLuminance(a);
+  const two = campaignLuminance(b);
+  return (Math.max(one, two) + 0.05) / (Math.min(one, two) + 0.05);
+}
+
+function updateCampaignColorContrast(hex) {
+  if (!campaignColorContrast || !activeCampaignColorId) return;
+
+  const bg = document.getElementById("campaignBgColor").value;
+  const text = document.getElementById("campaignTextColor").value;
+  let ratio;
+
+  if (activeCampaignColorId === "campaignTextColor") {
+    ratio = campaignContrastRatio(hex, bg);
+  } else if (activeCampaignColorId === "campaignBgColor") {
+    ratio = campaignContrastRatio(text, hex);
+  } else {
+    ratio = campaignContrastRatio("#171717", hex);
+  }
+
+  const good = ratio >= 4.5;
+  campaignColorContrast.classList.toggle("low", !good);
+  campaignColorContrast.textContent = good
+    ? `Good Contrast ✓ (${ratio.toFixed(2)}:1)`
+    : `Low Contrast ⚠️ (${ratio.toFixed(2)}:1)`;
+}
+
+function setCampaignColorDraft(hex) {
+  if (!validCampaignHex(hex)) return;
+
+  draftCampaignColor = hex.toUpperCase();
+  campaignColorHex.value = draftCampaignColor;
+
+  const rgb = campaignHexToRgb(draftCampaignColor);
+  const hsl = campaignRgbToHsl(rgb.r, rgb.g, rgb.b);
+
+  campaignColorHue.value = Math.round(hsl.h);
+  campaignColorShade.value = Math.round(hsl.l);
+
+  updateCampaignColorContrast(draftCampaignColor);
+}
+
+function openCampaignColorPicker(control) {
+  if (!campaignColorPopover || !control) return;
+
+  activeCampaignColorId = control.dataset.colorControl;
+  const hidden = document.getElementById(activeCampaignColorId);
+  if (!hidden) return;
+
+  originalCampaignColor = hidden.value;
+  setCampaignColorDraft(hidden.value);
+  campaignColorPopover.hidden = false;
+}
+
+function closeCampaignColorPicker() {
+  if (campaignColorPopover) campaignColorPopover.hidden = true;
+  activeCampaignColorId = null;
+}
+
+document.querySelectorAll(".campaign-color-control").forEach(control => {
+  const swatch = control.querySelector(".campaign-color-swatch");
+  const open = control.querySelector(".campaign-color-open");
+  const hidden = document.getElementById(control.dataset.colorControl);
+  const hexInput = control.querySelector(".campaign-color-hex");
+
+  function syncControl() {
+    if (!hidden) return;
+    if (swatch) swatch.style.backgroundColor = hidden.value;
+    if (hexInput) hexInput.value = hidden.value;
+  }
+
+  if (swatch) swatch.addEventListener("click", () => openCampaignColorPicker(control));
+  if (open) open.addEventListener("click", () => openCampaignColorPicker(control));
+
+  if (hexInput && hidden) {
+    hexInput.addEventListener("change", () => {
+      const value = hexInput.value.trim();
+      if (!validCampaignHex(value)) {
+        hexInput.value = hidden.value;
+        return;
+      }
+      hidden.value = value.toUpperCase();
+      syncControl();
+      updateCampaignLivePreview();
+    });
+  }
+
+  syncControl();
+});
+
+if (campaignColorPopover) {
+  campaignColorPopover.querySelectorAll("[data-color]").forEach(button => {
+    button.addEventListener("click", () => setCampaignColorDraft(button.dataset.color));
+  });
+}
+
+if (campaignColorHex) {
+  campaignColorHex.addEventListener("input", () => {
+    const value = campaignColorHex.value.trim();
+    if (validCampaignHex(value)) setCampaignColorDraft(value);
+  });
+}
+
+if (campaignColorHue && campaignColorShade) {
+  function updateFromCampaignSliders() {
+    const hex = campaignHslToHex(
+      Number(campaignColorHue.value),
+      75,
+      Number(campaignColorShade.value)
+    );
+    setCampaignColorDraft(hex);
+  }
+
+  campaignColorHue.addEventListener("input", updateFromCampaignSliders);
+  campaignColorShade.addEventListener("input", updateFromCampaignSliders);
+}
+
+if (campaignColorPopover) {
+  document.getElementById("campaignColorApply")?.addEventListener("click", () => {
+    if (!activeCampaignColorId || !validCampaignHex(draftCampaignColor)) return;
+
+    const hidden = document.getElementById(activeCampaignColorId);
+    const control = document.querySelector(
+      `[data-color-control="${activeCampaignColorId}"]`
+    );
+
+    if (hidden) hidden.value = draftCampaignColor;
+
+    if (control) {
+      const swatch = control.querySelector(".campaign-color-swatch");
+      const hexInput = control.querySelector(".campaign-color-hex");
+      if (swatch) swatch.style.backgroundColor = draftCampaignColor;
+      if (hexInput) hexInput.value = draftCampaignColor;
+    }
+
+    closeCampaignColorPicker();
+    updateCampaignLivePreview();
+  });
+
+  document.getElementById("campaignColorCancel")?.addEventListener(
+    "click", closeCampaignColorPicker
+  );
+  document.getElementById("campaignColorClose")?.addEventListener(
+    "click", closeCampaignColorPicker
+  );
 }
 
 function updateCampaignLivePreview() {
