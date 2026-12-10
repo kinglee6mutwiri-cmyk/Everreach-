@@ -753,6 +753,8 @@ async function handlePayPalReturn() {
 
 
 
+const campaignImagePreviewUrls = {};
+
 function updateCampaignImagePreview(urlFieldId, previewType, url) {
   const isLogo = previewType === "logo";
   const thumb = document.getElementById(
@@ -796,36 +798,63 @@ function updateCampaignImagePreview(urlFieldId, previewType, url) {
 }
 
 async function uploadCampaignImage(file, urlFieldId, previewType) {
-if (!file) {
-  showMessage("No image was selected.", true);
-  return;
-}
-
-showMessage("Uploading image. Please wait...");
-
-const formData = new FormData();
-formData.append("file", file);
-
-try {
-  const response = await fetch("/api/company/campaign-media/upload", {
-    method: "POST",
-    credentials: "same-origin",
-    body: formData
-  });
-
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok || !data.ok || !data.url) {
-    throw new Error(data.error || `Image upload failed (HTTP ${response.status}).`);
+  if (!file) {
+    showMessage("No image was selected.", true);
+    return;
   }
 
-  document.getElementById(urlFieldId).value = data.url;
-  updateCampaignImagePreview(urlFieldId, previewType, data.url);
-  showMessage("Image uploaded successfully.");
-} catch (error) {
-  console.error("Campaign image upload error:", error);
-  showMessage(error.message || "Image upload failed.", true);
-}
+  if (!["image/png", "image/jpeg"].includes(file.type)) {
+    showMessage("Please select a PNG or JPG image.", true);
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    showMessage("Image must be 5MB or smaller.", true);
+    return;
+  }
+
+  const oldPreviewUrl = campaignImagePreviewUrls[previewType];
+  if (oldPreviewUrl) {
+    URL.revokeObjectURL(oldPreviewUrl);
+  }
+
+  const localPreviewUrl = URL.createObjectURL(file);
+  campaignImagePreviewUrls[previewType] = localPreviewUrl;
+
+  document.getElementById(urlFieldId).value = "";
+  updateCampaignImagePreview(urlFieldId, previewType, localPreviewUrl);
+  showMessage("Image selected. Uploading now...");
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  try {
+    const response = await fetch("/api/company/campaign-media/upload", {
+      method: "POST",
+      credentials: "same-origin",
+      body: formData
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || !data.ok || !data.url) {
+      throw new Error(data.error || `Image upload failed (HTTP ${response.status}).`);
+    }
+
+    document.getElementById(urlFieldId).value = data.url;
+
+    URL.revokeObjectURL(localPreviewUrl);
+    delete campaignImagePreviewUrls[previewType];
+
+    updateCampaignImagePreview(urlFieldId, previewType, data.url);
+    showMessage("Image uploaded successfully.");
+  } catch (error) {
+    console.error("Campaign image upload error:", error);
+    showMessage(
+      `${error.message || "Image upload failed."} Your preview is still visible. Please try again.`,
+      true
+    );
+  }
 }
 
 document.getElementById("campaignLogoFile")?.addEventListener("change", event => {
@@ -842,6 +871,12 @@ document.querySelectorAll("[data-clear-image]").forEach(button => {
     const isLogo = type === "logo";
     const fileId = isLogo ? "campaignLogoFile" : "campaignBannerFile";
     const urlId = isLogo ? "campaignLogoUrl" : "campaignBannerUrl";
+
+    const oldPreviewUrl = campaignImagePreviewUrls[type];
+    if (oldPreviewUrl) {
+      URL.revokeObjectURL(oldPreviewUrl);
+      delete campaignImagePreviewUrls[type];
+    }
 
     document.getElementById(fileId).value = "";
     document.getElementById(urlId).value = "";
