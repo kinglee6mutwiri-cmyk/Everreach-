@@ -191,8 +191,20 @@ function editCampaign(campaign) {
     theme = {};
   }
 
-  document.getElementById("campaignFont").value =
-    theme.fontFamily || "Inter";
+    document.getElementById("campaignHeadingFont").value =
+        theme.headingFont || theme.fontFamily || "Inter";
+    document.getElementById("campaignBodyFont").value =
+        theme.bodyFont || theme.fontFamily || "Inter";
+    document.getElementById("campaignHeadingSize").value =
+        theme.headingSize || "medium";
+    document.getElementById("campaignBodySize").value =
+        theme.bodySize || "normal";
+    document.getElementById("campaignHeadingWeight").value =
+        theme.headingWeight || "700";
+    document.getElementById("campaignTextAlignment").value =
+        theme.textAlignment || "left";
+    document.getElementById("campaignLineSpacing").value =
+        theme.lineSpacing || "normal";
   document.getElementById("campaignAccentColor").value =
     theme.accentColor || "#F5C542";
   document.getElementById("campaignBgColor").value =
@@ -513,12 +525,19 @@ form.addEventListener("submit", async event => {
     startsAt: document.getElementById("campaignStartsAt").value,
     endsAt: document.getElementById("campaignEndsAt").value,
   theme: {
-    fontFamily: document.getElementById("campaignFont").value,
-    accentColor: document.getElementById("campaignAccentColor").value,
-    bgColor: document.getElementById("campaignBgColor").value,
-    textColor: document.getElementById("campaignTextColor").value,
-    logoUrl: document.getElementById("campaignLogoUrl").value || null,
-    bannerUrl: document.getElementById("campaignBannerUrl").value || null
+            fontFamily: document.getElementById("campaignHeadingFont").value,
+            headingFont: document.getElementById("campaignHeadingFont").value,
+            bodyFont: document.getElementById("campaignBodyFont").value,
+            headingSize: document.getElementById("campaignHeadingSize").value,
+            bodySize: document.getElementById("campaignBodySize").value,
+            headingWeight: document.getElementById("campaignHeadingWeight").value,
+            textAlignment: document.getElementById("campaignTextAlignment").value,
+            lineSpacing: document.getElementById("campaignLineSpacing").value,
+            accentColor: document.getElementById("campaignAccentColor").value,
+            bgColor: document.getElementById("campaignBgColor").value,
+            textColor: document.getElementById("campaignTextColor").value,
+            logoUrl: document.getElementById("campaignLogoUrl").value || null,
+            bannerUrl: document.getElementById("campaignBannerUrl").value || null
   },
   questions: collectCampaignQuestions()
   };
@@ -573,12 +592,19 @@ launchButton.addEventListener("click", async () => {
     startsAt: document.getElementById("campaignStartsAt").value,
     endsAt: document.getElementById("campaignEndsAt").value,
   theme: {
-    fontFamily: document.getElementById("campaignFont").value,
-    accentColor: document.getElementById("campaignAccentColor").value,
-    bgColor: document.getElementById("campaignBgColor").value,
-    textColor: document.getElementById("campaignTextColor").value,
-    logoUrl: document.getElementById("campaignLogoUrl").value || null,
-    bannerUrl: document.getElementById("campaignBannerUrl").value || null
+            fontFamily: document.getElementById("campaignHeadingFont").value,
+            headingFont: document.getElementById("campaignHeadingFont").value,
+            bodyFont: document.getElementById("campaignBodyFont").value,
+            headingSize: document.getElementById("campaignHeadingSize").value,
+            bodySize: document.getElementById("campaignBodySize").value,
+            headingWeight: document.getElementById("campaignHeadingWeight").value,
+            textAlignment: document.getElementById("campaignTextAlignment").value,
+            lineSpacing: document.getElementById("campaignLineSpacing").value,
+            accentColor: document.getElementById("campaignAccentColor").value,
+            bgColor: document.getElementById("campaignBgColor").value,
+            textColor: document.getElementById("campaignTextColor").value,
+            logoUrl: document.getElementById("campaignLogoUrl").value || null,
+            bannerUrl: document.getElementById("campaignBannerUrl").value || null
   },
   questions: collectCampaignQuestions()
   };
@@ -770,30 +796,36 @@ function updateCampaignImagePreview(urlFieldId, previewType, url) {
 }
 
 async function uploadCampaignImage(file, urlFieldId, previewType) {
-  if (!file) return;
+if (!file) {
+  showMessage("No image was selected.", true);
+  return;
+}
 
-  const formData = new FormData();
-  formData.append("file", file);
+showMessage("Uploading image. Please wait...");
 
-  try {
-    const response = await fetch("/api/company/campaign-media/upload", {
-      method: "POST",
-      credentials: "same-origin",
-      body: formData
-    });
+const formData = new FormData();
+formData.append("file", file);
 
-    const data = await response.json().catch(() => ({}));
+try {
+  const response = await fetch("/api/company/campaign-media/upload", {
+    method: "POST",
+    credentials: "same-origin",
+    body: formData
+  });
 
-    if (!response.ok || !data.ok || !data.url) {
-      throw new Error(data.error || "Image upload failed.");
-    }
+  const data = await response.json().catch(() => ({}));
 
-    document.getElementById(urlFieldId).value = data.url;
-    updateCampaignImagePreview(urlFieldId, previewType, data.url);
-    showMessage("Image uploaded successfully.");
-  } catch (error) {
-    showMessage(error.message || "Image upload failed.", true);
+  if (!response.ok || !data.ok || !data.url) {
+    throw new Error(data.error || `Image upload failed (HTTP ${response.status}).`);
   }
+
+  document.getElementById(urlFieldId).value = data.url;
+  updateCampaignImagePreview(urlFieldId, previewType, data.url);
+  showMessage("Image uploaded successfully.");
+} catch (error) {
+  console.error("Campaign image upload error:", error);
+  showMessage(error.message || "Image upload failed.", true);
+}
 }
 
 document.getElementById("campaignLogoFile")?.addEventListener("change", event => {
@@ -1288,44 +1320,85 @@ if (campaignColorPopover) {
   );
 }
 
+
 function updateCampaignLivePreview() {
-  const title = document.getElementById("campaignTitle");
-  const description = document.getElementById("campaignDescription");
-  const font = document.getElementById("campaignFont");
-  const accent = document.getElementById("campaignAccentColor");
-  const background = document.getElementById("campaignBgColor");
-  const textColor = document.getElementById("campaignTextColor");
-  const preview = document.getElementById("campaignLivePreview");
+    const title = document.getElementById("campaignTitle");
+    const description = document.getElementById("campaignDescription");
+    const headingFont = document.getElementById("campaignHeadingFont");
+    const bodyFont = document.getElementById("campaignBodyFont");
+    const headingSize = document.getElementById("campaignHeadingSize");
+    const bodySize = document.getElementById("campaignBodySize");
+    const headingWeight = document.getElementById("campaignHeadingWeight");
+    const alignment = document.getElementById("campaignTextAlignment");
+    const lineSpacing = document.getElementById("campaignLineSpacing");
+    const accent = document.getElementById("campaignAccentColor");
+    const background = document.getElementById("campaignBgColor");
+    const textColor = document.getElementById("campaignTextColor");
+    const preview = document.getElementById("campaignLivePreview");
 
-  if (!preview) return;
+    if (!preview) return;
 
-  document.getElementById("campaignPreviewTitle").textContent =
-    title.value.trim() || "Your campaign title";
+    const previewTitle = document.getElementById("campaignPreviewTitle");
+    const previewText = document.getElementById("campaignPreviewText");
 
-  document.getElementById("campaignPreviewText").textContent =
-    description.value.trim() || "Your campaign description will appear here.";
+    if (previewTitle) {
+        previewTitle.textContent = title.value.trim() || "Your campaign title";
+        previewTitle.style.fontFamily = '"' + headingFont.value + '", sans-serif';
+        previewTitle.style.fontSize = ({
+            small: "18px",
+            medium: "22px",
+            large: "28px",
+            "extra-large": "34px"
+        })[headingSize.value] || "22px";
+        previewTitle.style.fontWeight = headingWeight.value;
+        previewTitle.style.textAlign = alignment.value;
+    }
 
-  preview.style.fontFamily = font.value + ", sans-serif";
-  preview.style.backgroundColor = background.value;
-  preview.style.color = textColor.value;
+    if (previewText) {
+        previewText.textContent = description.value.trim() ||
+            "Your campaign description will appear here.";
+        previewText.style.fontFamily = '"' + bodyFont.value + '", sans-serif';
+        previewText.style.fontSize = ({
+            compact: "12px",
+            normal: "14px",
+            comfortable: "16px"
+        })[bodySize.value] || "14px";
+        previewText.style.lineHeight = ({
+            compact: "1.25",
+            normal: "1.5",
+            relaxed: "1.8"
+        })[lineSpacing.value] || "1.5";
+        previewText.style.textAlign = alignment.value;
+    }
 
-  const button = document.getElementById("campaignPreviewButton");
-  button.style.backgroundColor = accent.value;
+    preview.style.fontFamily = '"' + bodyFont.value + '", sans-serif';
+    preview.style.backgroundColor = background.value;
+    preview.style.color = textColor.value;
+    preview.style.textAlign = alignment.value;
+
+    const button = document.getElementById("campaignPreviewButton");
+    if (button) button.style.backgroundColor = accent.value;
 }
 
 [
-  "campaignTitle",
-  "campaignDescription",
-  "campaignFont",
-  "campaignAccentColor",
-  "campaignBgColor",
-  "campaignTextColor"
+    "campaignTitle",
+    "campaignDescription",
+    "campaignHeadingFont",
+    "campaignBodyFont",
+    "campaignHeadingSize",
+    "campaignBodySize",
+    "campaignHeadingWeight",
+    "campaignTextAlignment",
+    "campaignLineSpacing",
+    "campaignAccentColor",
+    "campaignBgColor",
+    "campaignTextColor"
 ].forEach(id => {
-  const field = document.getElementById(id);
-  if (field) {
-    field.addEventListener("input", updateCampaignLivePreview);
-    field.addEventListener("change", updateCampaignLivePreview);
-  }
+    const field = document.getElementById(id);
+    if (field) {
+        field.addEventListener("input", updateCampaignLivePreview);
+        field.addEventListener("change", updateCampaignLivePreview);
+    }
 });
 
 updateCampaignLivePreview();
