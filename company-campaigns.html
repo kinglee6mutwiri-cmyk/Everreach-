@@ -1004,6 +1004,75 @@ padding:0;
 .campaign-form-modal { max-width: 760px; }
 .campaign-form-modal form { margin: 0; }
 
+
+/* Compact EVERREACH brand image controls */
+.campaign-brand-media{
+  display:flex;
+  flex-wrap:wrap;
+  gap:16px;
+  margin:14px 0 20px;
+}
+.campaign-media-card{
+  width:150px;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+}
+.campaign-media-card > label{
+  color:#F5B82E;
+  font-size:12px;
+  font-weight:700;
+}
+.campaign-square-upload{
+  width:132px;
+  height:132px;
+  padding:9px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  background:#111827;
+  border:1px dashed #334155;
+  border-radius:12px;
+}
+.campaign-media-thumb{
+  width:58px;
+  height:58px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  border-radius:9px;
+  background:#1E293B;
+  color:#F5B82E;
+  font-size:10px;
+  font-weight:700;
+}
+.campaign-media-thumb img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.campaign-upload-choice,
+.campaign-image-delete{
+  border:1px solid #334155;
+  border-radius:6px;
+  padding:5px 8px;
+  background:#1E293B;
+  color:#F8FAFC;
+  font-size:10px;
+  cursor:pointer;
+}
+.campaign-image-delete{
+  color:#FCA5A5;
+  background:#291B25;
+}
+.campaign-media-card small{
+  color:var(--muted);
+  font-size:10px;
+}
+
 </style>
 </head>
 <body>
@@ -1050,15 +1119,26 @@ padding:0;
 <div class="campaign-step-panel" data-step-panel="1"><div class="campaign-step-title">STEP 1: BRAND &amp; DESIGN</div>
 <div class="campaign-fields">
 <div class="campaign-field">
-<label for="campaignLogoFile">Company logo (PNG/JPG)</label>
-<input id="campaignLogoFile" type="file" accept="image/png,image/jpeg">
+<label>Company logo</label>
+<div class="campaign-square-upload">
+<div id="campaignLogoThumb" class="campaign-media-thumb">LOGO</div>
+<label class="campaign-upload-choice" for="campaignLogoFile">Upload logo</label>
+<button type="button" class="campaign-image-delete" data-clear-image="logo">Delete</button>
+</div>
+<input id="campaignLogoFile" type="file" accept="image/png,image/jpeg" hidden>
 <input id="campaignLogoUrl" type="hidden">
+<small>Square PNG/JPG · Max 5MB</small>
 </div>
 <div class="campaign-field">
-<label for="campaignBannerFile">Cover banner (PNG/JPG)</label>
-<input id="campaignBannerFile" type="file" accept="image/png,image/jpeg">
+<label>Cover photo</label>
+<div class="campaign-square-upload">
+<div id="campaignBannerThumb" class="campaign-media-thumb">COVER</div>
+<label class="campaign-upload-choice" for="campaignBannerFile">Upload cover</label>
+<button type="button" class="campaign-image-delete" data-clear-image="banner">Delete</button>
+</div>
+<input id="campaignBannerFile" type="file" accept="image/png,image/jpeg" hidden>
 <input id="campaignBannerUrl" type="hidden">
-<input id="campaignBannerUrl" type="hidden">
+<small>PNG/JPG · Max 5MB</small>
 </div>
 <div class="campaign-field">
 <label for="campaignFont">Campaign font</label>

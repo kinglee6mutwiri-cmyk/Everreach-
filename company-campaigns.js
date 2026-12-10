@@ -204,6 +204,9 @@ function editCampaign(campaign) {
   document.getElementById("campaignBannerUrl").value =
     theme.bannerUrl || "";
 
+    updateCampaignImagePreview("campaignLogoUrl", "logo", theme.logoUrl || "");
+    updateCampaignImagePreview("campaignBannerUrl", "banner", theme.bannerUrl || "");
+
   const logoPreview = document.getElementById("campaignPreviewLogo");
   if (theme.logoUrl) {
     const img = document.createElement("img");
@@ -714,6 +717,48 @@ async function handlePayPalReturn() {
 
 
 
+function updateCampaignImagePreview(urlFieldId, previewType, url) {
+  const isLogo = previewType === "logo";
+  const thumb = document.getElementById(
+    isLogo ? "campaignLogoThumb" : "campaignBannerThumb"
+  );
+
+  if (thumb) {
+    thumb.replaceChildren();
+
+    if (url) {
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = isLogo ? "Company logo" : "Campaign cover";
+      thumb.appendChild(img);
+    } else {
+      thumb.textContent = isLogo ? "LOGO" : "COVER";
+    }
+  }
+
+  if (isLogo) {
+    const preview = document.getElementById("campaignPreviewLogo");
+    if (preview) {
+      preview.replaceChildren();
+
+      if (url) {
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = "Company logo";
+        img.style.cssText = "max-width:90px;max-height:55px;object-fit:contain;";
+        preview.appendChild(img);
+      } else {
+        preview.textContent = "Company logo preview";
+      }
+    }
+  } else {
+    const banner = document.getElementById("campaignPreviewBanner");
+    if (banner) {
+      banner.style.backgroundImage = url ? `url("${url}")` : "";
+    }
+  }
+}
+
 async function uploadCampaignImage(file, urlFieldId, previewType) {
   if (!file) return;
 
@@ -734,21 +779,7 @@ async function uploadCampaignImage(file, urlFieldId, previewType) {
     }
 
     document.getElementById(urlFieldId).value = data.url;
-
-    if (previewType === "banner") {
-      document.getElementById("campaignPreviewBanner").style.backgroundImage =
-        `url("${data.url}")`;
-    }
-
-    if (previewType === "logo") {
-      const logoPreview = document.getElementById("campaignPreviewLogo");
-      const img = document.createElement("img");
-      img.src = data.url;
-      img.alt = "Company logo";
-      img.style.cssText = "max-width:90px;max-height:55px;object-fit:contain;";
-      logoPreview.replaceChildren(img);
-    }
-
+    updateCampaignImagePreview(urlFieldId, previewType, data.url);
     showMessage("Image uploaded successfully.");
   } catch (error) {
     showMessage(error.message || "Image upload failed.", true);
@@ -756,21 +787,27 @@ async function uploadCampaignImage(file, urlFieldId, previewType) {
 }
 
 document.getElementById("campaignLogoFile")?.addEventListener("change", event => {
-  uploadCampaignImage(
-    event.target.files[0],
-    "campaignLogoUrl",
-    "logo"
-  );
+  uploadCampaignImage(event.target.files[0], "campaignLogoUrl", "logo");
 });
 
 document.getElementById("campaignBannerFile")?.addEventListener("change", event => {
-  uploadCampaignImage(
-    event.target.files[0],
-    "campaignBannerUrl",
-    "banner"
-  );
+  uploadCampaignImage(event.target.files[0], "campaignBannerUrl", "banner");
 });
 
+document.querySelectorAll("[data-clear-image]").forEach(button => {
+  button.addEventListener("click", () => {
+    const type = button.dataset.clearImage;
+    const isLogo = type === "logo";
+    const fileId = isLogo ? "campaignLogoFile" : "campaignBannerFile";
+    const urlId = isLogo ? "campaignLogoUrl" : "campaignBannerUrl";
+
+    document.getElementById(fileId).value = "";
+    document.getElementById(urlId).value = "";
+    updateCampaignImagePreview(urlId, type, "");
+
+    showMessage(isLogo ? "Company logo removed." : "Cover photo removed.");
+  });
+});
 
 let campaignQuestions = [];
 
