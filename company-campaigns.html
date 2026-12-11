@@ -1280,6 +1280,490 @@ background:#F5B82E;
 box-shadow:0 1px 5px rgba(0,0,0,.5);
 }
 
+
+/* EVERREACH STEP 1 RESPONSIVE BUILDER */
+.campaign-form-modal{
+  width:min(1180px,96vw);
+  max-width:1180px;
+  max-height:92vh;
+  overflow-y:auto;
+}
+.campaign-builder-layout{
+  display:grid;
+  grid-template-columns:minmax(0,1.5fr) minmax(300px,.9fr);
+  gap:26px;
+  align-items:start;
+}
+.campaign-builder-main{min-width:0;}
+.campaign-preview-sidebar{
+  position:sticky;
+  top:12px;
+  min-width:0;
+}
+.campaign-phone-frame{
+  max-width:340px;
+  margin:12px auto;
+  padding:12px;
+  border:7px solid #273449;
+  border-radius:30px;
+  background:#080D18;
+  box-shadow:0 16px 40px rgba(0,0,0,.28);
+}
+.campaign-phone-screen{
+  min-height:430px;
+  overflow:hidden;
+  border-radius:17px;
+  background:#131826;
+}
+.campaign-preview-live{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:5px 10px;
+  border-radius:20px;
+  background:#123C2C;
+  color:#86EFAC;
+  font-size:11px;
+  font-weight:700;
+}
+.campaign-brand-media-grid{
+  display:grid;
+  grid-template-columns:35fr 65fr;
+  gap:14px;
+}
+.campaign-brand-media-grid .campaign-field{min-width:0;}
+.campaign-brand-media-grid .campaign-square-upload{
+  width:100%;
+  height:142px;
+}
+.campaign-typography-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+}
+.campaign-brand-presets{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:9px;
+}
+.campaign-brand-presets button{
+  width:25px;
+  height:25px;
+  border:2px solid #64748B;
+  border-radius:50%;
+  cursor:pointer;
+}
+.campaign-advanced-colors{margin-top:12px;}
+@media(max-width:1023px){
+  .campaign-form-modal{width:min(760px,96vw);}
+  .campaign-builder-layout{grid-template-columns:minmax(0,1fr);}
+  .campaign-preview-sidebar{position:static;}
+  .campaign-phone-frame{max-width:320px;}
+}
+@media(max-width:480px){
+  .campaign-brand-media-grid{grid-template-columns:35fr 65fr;gap:9px;}
+  .campaign-typography-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .campaign-brand-media-grid .campaign-square-upload{height:125px;padding:6px;}
+}
+
+
+
+/* EVERREACH STEP 1 - RESPONSIVE CAMPAIGN BUILDER */
+.campaign-builder-layout{
+  display:grid;
+  grid-template-columns:minmax(0,3fr) minmax(290px,2fr);
+  gap:26px;
+  align-items:start;
+}
+.campaign-builder-main{min-width:0;}
+.campaign-builder-section{
+  padding:20px;
+  margin-bottom:20px;
+  border:1px solid var(--border,#263449);
+  border-radius:15px;
+  background:rgba(255,255,255,.025);
+}
+.campaign-section-heading{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-bottom:18px;
+}
+.campaign-section-heading h4{
+  margin:0 0 4px;
+  font-size:16px;
+  font-weight:750;
+}
+.campaign-section-heading p,
+.campaign-preview-sidebar-heading p{
+  margin:0;
+  color:var(--muted,#94A3B8);
+  font-size:12px;
+}
+.campaign-section-number{
+  display:grid;
+  place-items:center;
+  flex:0 0 34px;
+  width:34px;
+  height:34px;
+  border-radius:10px;
+  background:rgba(245,197,66,.13);
+  color:#F5C542;
+  font-size:12px;
+  font-weight:800;
+}
+.campaign-optional-label{
+  color:#94A3B8;
+  font-size:11px;
+  font-weight:400;
+}
+.campaign-url-input{
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+.campaign-url-input>span{
+  display:grid;
+  place-items:center;
+  width:38px;
+  min-width:38px;
+  height:42px;
+  border:1px solid var(--border,#334155);
+  border-radius:9px;
+  color:#F5C542;
+}
+.campaign-url-input input{flex:1;min-width:0;}
+
+.campaign-brand-media-grid{
+  display:grid;
+  grid-template-columns:minmax(0,35fr) minmax(0,65fr);
+  gap:14px;
+}
+.campaign-brand-media-grid .campaign-field{min-width:0;}
+.campaign-brand-media-grid .campaign-square-upload{
+  width:100%;
+  height:150px;
+  min-width:0;
+  box-sizing:border-box;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  padding:10px;
+  position:relative;
+  border:1px dashed #C49A32;
+  border-radius:12px;
+  background:rgba(245,197,66,.035);
+}
+.campaign-brand-media-grid .campaign-logo-upload-card .campaign-media-thumb{
+  width:58px;
+  height:58px;
+  border-radius:12px;
+}
+.campaign-brand-media-grid .campaign-cover-upload-card .campaign-media-thumb{
+  width:100%;
+  height:78px;
+  border-radius:8px;
+}
+.campaign-brand-media-grid .campaign-media-thumb{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  flex:0 0 auto;
+  color:#94A3B8;
+  font-size:10px;
+}
+.campaign-brand-media-grid .campaign-media-thumb img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.campaign-brand-media-grid .campaign-upload-choice{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  max-width:100%;
+  padding:6px 11px;
+  border:1px solid rgba(245,197,66,.45);
+  border-radius:20px;
+  color:#F5C542;
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+}
+.campaign-brand-media-grid .campaign-image-delete{
+  position:absolute;
+  top:7px;
+  right:7px;
+  z-index:2;
+  padding:4px 8px;
+  border:0;
+  border-radius:15px;
+  background:#991B1B;
+  color:#fff;
+  font-size:10px;
+  cursor:pointer;
+}
+.campaign-brand-media-grid small{
+  display:block;
+  margin-top:7px;
+  color:#94A3B8;
+  font-size:10px;
+}
+
+.campaign-typography-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+}
+.campaign-typography-grid .campaign-field{min-width:0;}
+.campaign-typography-grid select,
+.campaign-typography-grid input{max-width:100%;min-width:0;}
+.campaign-brand-presets{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  margin-top:10px;
+}
+.campaign-brand-presets button{
+  width:23px;
+  height:23px;
+  padding:0;
+  border:2px solid rgba(148,163,184,.65);
+  border-radius:50%;
+  cursor:pointer;
+}
+.campaign-brand-presets button:focus-visible{
+  outline:2px solid #F5C542;
+  outline-offset:3px;
+}
+.campaign-advanced-colors{margin-top:16px;}
+
+.campaign-preview-sidebar{
+  position:sticky;
+  top:14px;
+  min-width:0;
+  padding:16px;
+  border:1px solid var(--border,#263449);
+  border-radius:15px;
+  background:rgba(255,255,255,.025);
+}
+.campaign-preview-sidebar-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+.campaign-preview-sidebar-heading strong{font-size:14px;}
+.campaign-preview-live{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 10px;
+  border-radius:20px;
+  background:#123C2C;
+  color:#86EFAC;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.05em;
+}
+.campaign-preview-live span{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#4ADE80;
+}
+.campaign-phone-frame{
+  width:100%;
+  max-width:330px;
+  margin:18px auto 4px;
+  padding:10px;
+  border:6px solid #273449;
+  border-radius:30px;
+  background:#080D18;
+  box-shadow:0 14px 35px rgba(0,0,0,.28);
+}
+.campaign-phone-screen{
+  min-height:440px;
+  overflow:hidden;
+  border-radius:17px;
+  background:#131826;
+}
+#campaignLivePreview.campaign-live-preview-card{
+  min-height:440px;
+  overflow:hidden;
+  padding:0;
+  border:0;
+  border-radius:17px;
+  background:#131826;
+  color:#fff;
+  font-family:Inter,sans-serif;
+}
+.campaign-preview-cover{
+  height:132px;
+  margin:0;
+  border-radius:0;
+  background:#202A3B;
+  background-size:cover;
+  background-position:center;
+}
+.campaign-preview-card-content{
+  position:relative;
+  padding:0 17px 20px;
+}
+.campaign-preview-logo{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:66px;
+  height:66px;
+  margin-top:-33px;
+  margin-bottom:12px;
+  overflow:hidden;
+  border:4px solid #131826;
+  border-radius:50%;
+  background:#273449;
+  color:#CBD5E1;
+  font-size:10px;
+  font-weight:700;
+}
+.campaign-preview-logo img{
+  width:100%!important;
+  height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  border-radius:50%;
+  object-fit:cover;
+}
+.campaign-preview-featured{
+  display:inline-flex;
+  padding:5px 8px;
+  margin-bottom:10px;
+  border-radius:5px;
+  background:rgba(245,197,66,.15);
+  color:#F5C542;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.07em;
+}
+#campaignPreviewTitle{
+  margin:0 0 9px;
+  color:inherit;
+  font-size:19px;
+  line-height:1.3;
+  overflow-wrap:anywhere;
+}
+#campaignPreviewText{
+  margin:0;
+  color:inherit;
+  font-size:12px;
+  line-height:1.65;
+  opacity:.82;
+  overflow-wrap:anywhere;
+}
+#campaignPreviewButton{
+  display:block;
+  width:100%;
+  margin-top:17px;
+  padding:11px 14px;
+  border:0;
+  border-radius:8px;
+  background:#F5C542;
+  color:#131826;
+  font-size:12px;
+  font-weight:800;
+}
+.campaign-preview-checklist{
+  display:grid;
+  gap:9px;
+  margin-top:20px;
+  padding-top:15px;
+  border-top:1px solid rgba(148,163,184,.2);
+  color:#CBD5E1;
+  font-size:10px;
+}
+.campaign-preview-checklist strong{
+  margin-bottom:2px;
+  color:#fff;
+  font-size:11px;
+}
+.campaign-preview-checklist span{
+  margin-right:6px;
+  color:#4ADE80;
+  font-weight:800;
+}
+.campaign-sticky-footer{
+  position:sticky;
+  bottom:0;
+  z-index:5;
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  padding:14px 0 4px;
+  margin-top:12px;
+  background:var(--card,#111827);
+}
+.campaign-sticky-footer button{min-width:120px;}
+
+@media(max-width:1023px){
+  .campaign-builder-layout{grid-template-columns:minmax(0,1fr);}
+  .campaign-preview-sidebar{position:static;}
+  .campaign-phone-frame{max-width:320px;}
+}
+@media(max-width:560px){
+  .campaign-builder-section{padding:14px;margin-bottom:14px;}
+  .campaign-section-heading{gap:9px;}
+  .campaign-section-heading h4{font-size:14px;}
+  .campaign-section-heading p{font-size:11px;}
+  .campaign-brand-media-grid{
+    grid-template-columns:minmax(0,35fr) minmax(0,65fr);
+    gap:9px;
+  }
+  .campaign-brand-media-grid .campaign-square-upload{
+    height:132px;
+    padding:7px;
+  }
+  .campaign-brand-media-grid .campaign-cover-upload-card .campaign-media-thumb{
+    height:65px;
+  }
+  .campaign-brand-media-grid .campaign-upload-choice{
+    padding:5px 7px;
+    font-size:10px;
+  }
+  .campaign-typography-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:10px;
+  }
+  .campaign-typography-grid label{font-size:11px;}
+  .campaign-preview-sidebar{padding:12px;}
+  .campaign-sticky-footer{
+    padding:12px 0 4px;
+    padding-bottom:max(4px,env(safe-area-inset-bottom));
+  }
+  .campaign-sticky-footer button{min-width:0;flex:1;}
+}
+
+
+.campaign-media-file-info{
+  width:100%;
+  min-width:0;
+  overflow:hidden;
+  color:#94A3B8;
+  font-size:9px;
+  line-height:1.3;
+  text-align:center;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.campaign-brand-media-grid .campaign-square-upload{
+  box-sizing:border-box;
+  position:relative;
+  min-width:0;
+}
+
 </style>
 </head>
 <body>
@@ -1323,35 +1807,97 @@ box-shadow:0 1px 5px rgba(0,0,0,.5);
 <div class="campaign-builder-step" data-step="4"><span>4</span> Review &amp; Launch</div>
 </div>
 <form id="campaignForm">
-<div class="campaign-step-panel" data-step-panel="1"><div class="campaign-step-title">STEP 1: BRAND &amp; DESIGN</div>
+<div class="campaign-step-panel" data-step-panel="1">
+<div class="campaign-step-title">STEP 1: BRAND &amp; DESIGN</div>
+
+<div class="campaign-builder-layout">
+<div class="campaign-builder-main">
+
+<section class="campaign-builder-section">
+<div class="campaign-section-heading">
+<span class="campaign-section-number">01</span>
+<div>
+<h4>Campaign Details</h4>
+<p>Start with the information participants will see.</p>
+</div>
+</div>
+
 <div class="campaign-fields">
+<div class="campaign-field full">
+<label for="campaignTitle">Campaign title</label>
+<input id="campaignTitle" type="text" maxlength="120" placeholder="e.g., Summer Brand Awareness" required>
+</div>
+<div class="campaign-field full">
+<label for="campaignDescription">Campaign description</label>
+<textarea id="campaignDescription" maxlength="5000" placeholder="Describe your campaign goals..." required></textarea>
+</div>
+<div class="campaign-field full">
+<label for="campaignInstructions">Participant instructions</label>
+<textarea id="campaignInstructions" maxlength="5000" placeholder="Explain what participants must do..." required></textarea>
+</div>
+<div class="campaign-field full">
+<label for="campaignTargetUrl">Target website URL <span class="campaign-optional-label">Optional</span></label>
+<div class="campaign-url-input">
+<span aria-hidden="true">↗</span>
+<input id="campaignTargetUrl" type="url" maxlength="2048" placeholder="https://example.com">
+</div>
+</div>
+</div>
+</section>
+
+<section class="campaign-builder-section">
+<div class="campaign-section-heading">
+<span class="campaign-section-number">02</span>
+<div>
+<h4>Brand Media</h4>
+<p>Add your company logo and campaign cover image.</p>
+</div>
+</div>
+
+<div class="campaign-brand-media-grid">
 <div class="campaign-field">
 <label>Company logo</label>
-<div class="campaign-square-upload">
+<div class="campaign-square-upload campaign-media-upload-card campaign-logo-upload-card">
 <div id="campaignLogoThumb" class="campaign-media-thumb">LOGO</div>
 <label class="campaign-upload-choice" for="campaignLogoFile">Upload logo</label>
+<div id="campaignLogoFileInfo" class="campaign-media-file-info">No logo selected</div>
 <button type="button" class="campaign-image-delete" data-clear-image="logo">Delete</button>
 </div>
 <input id="campaignLogoFile" type="file" accept="image/png,image/jpeg" hidden>
 <input id="campaignLogoUrl" type="hidden">
 <small>Square PNG/JPG · Max 5MB</small>
 </div>
+
 <div class="campaign-field">
 <label>Cover photo</label>
-<div class="campaign-square-upload">
+<div class="campaign-square-upload campaign-media-upload-card campaign-cover-upload-card">
 <div id="campaignBannerThumb" class="campaign-media-thumb">COVER</div>
 <label class="campaign-upload-choice" for="campaignBannerFile">Upload cover</label>
+<div id="campaignBannerFileInfo" class="campaign-media-file-info">No cover selected</div>
 <button type="button" class="campaign-image-delete" data-clear-image="banner">Delete</button>
 </div>
 <input id="campaignBannerFile" type="file" accept="image/png,image/jpeg" hidden>
 <input id="campaignBannerUrl" type="hidden">
 <small>PNG/JPG · Max 5MB</small>
 </div>
+</div>
+</section>
+
+<section class="campaign-builder-section">
+<div class="campaign-section-heading">
+<span class="campaign-section-number">03</span>
+<div>
+<h4>Typography &amp; Brand Color</h4>
+<p>Choose how your campaign looks and feels.</p>
+</div>
+</div>
+
 <div class="campaign-field full">
 <label>Campaign Typography</label>
 <p class="campaign-help">Choose the perfect combination for your campaign title, descriptions and survey questions.</p>
 </div>
 
+<div class="campaign-typography-grid">
 <div class="campaign-field">
 <label for="campaignHeadingFont">Heading Font</label>
 <select id="campaignHeadingFont">
@@ -1422,7 +1968,7 @@ box-shadow:0 1px 5px rgba(0,0,0,.5);
 <div class="campaign-field">
 <label for="campaignTextAlignment">Text Alignment</label>
 <select id="campaignTextAlignment">
-<option value="left">Left</option>
+<option value="left" selected>Left</option>
 <option value="center">Centre</option>
 <option value="right">Right</option>
 </select>
@@ -1436,7 +1982,8 @@ box-shadow:0 1px 5px rgba(0,0,0,.5);
 <option value="relaxed">Relaxed</option>
 </select>
 </div>
-<div class="campaign-field full">
+
+<div class="campaign-field">
 <label>Brand Accent Color</label>
 <div class="campaign-color-control" data-color-control="campaignAccentColor">
 <button type="button" class="campaign-color-swatch" aria-label="Choose accent color"></button>
@@ -1444,7 +1991,15 @@ box-shadow:0 1px 5px rgba(0,0,0,.5);
 <input id="campaignAccentColor" type="hidden" value="#F5C542">
 <button type="button" class="campaign-color-open">Choose</button>
 </div>
+<div class="campaign-brand-presets" aria-label="Brand color presets">
+<button type="button" data-color="#F5C542" style="background:#F5C542" aria-label="Gold"></button>
+<button type="button" data-color="#10B981" style="background:#10B981" aria-label="Emerald"></button>
+<button type="button" data-color="#2563EB" style="background:#2563EB" aria-label="Blue"></button>
+<button type="button" data-color="#A855F7" style="background:#A855F7" aria-label="Purple"></button>
 </div>
+</div>
+</div>
+
 <details class="campaign-advanced-colors campaign-field full">
 <summary>Advanced Theme Colors</summary>
 <div class="campaign-fields">
@@ -1468,24 +2023,53 @@ box-shadow:0 1px 5px rgba(0,0,0,.5);
 </div>
 </div>
 </details>
+</section>
+
 </div>
+
+<aside class="campaign-preview-sidebar">
+<div class="campaign-preview-sidebar-heading">
+<div>
+<strong>Live Preview</strong>
+<p>See how your campaign appears to participants.</p>
+</div>
+<span class="campaign-preview-live"><span></span> LIVE</span>
+</div>
+
+<div class="campaign-phone-frame">
+<div class="campaign-phone-screen">
+<div id="campaignLivePreview" class="campaign-live-preview-card">
+<div id="campaignPreviewBanner" class="campaign-preview-cover"></div>
+<div class="campaign-preview-card-content">
+<div id="campaignPreviewLogo" class="campaign-preview-logo">LOGO</div>
+<div class="campaign-preview-featured">FEATURED CAMPAIGN</div>
+<h3 id="campaignPreviewTitle">Your campaign title</h3>
+<p id="campaignPreviewText">Your campaign description will appear here.</p>
+<button id="campaignPreviewButton" type="button">View Campaign</button>
+<div class="campaign-preview-checklist">
+<strong>What to expect</strong>
+<div><span>✓</span> Follow the campaign instructions</div>
+<div><span>✓</span> Complete the survey</div>
+<div><span>✓</span> Submit your response</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</aside>
+</div>
+
 <div id="campaignColorPopover" class="campaign-color-popover" hidden>
   <div class="campaign-color-popover-head">
     <strong>Choose your brand color</strong>
     <button type="button" id="campaignColorClose" aria-label="Close">×</button>
   </div>
   <div class="campaign-color-swatches">
-    <button type="button" data-color="#F5B82E" style="background:#F5B82E" aria-label="Gold"></button>
-    <button type="button" data-color="#10B981" style="background:#10B981" aria-label="Emerald"></button>
-    <button type="button" data-color="#3B82F6" style="background:#3B82F6" aria-label="Royal blue"></button>
-    <button type="button" data-color="#8B5CF6" style="background:#8B5CF6" aria-label="Violet"></button>
-    <button type="button" data-color="#F43F5E" style="background:#F43F5E" aria-label="Rose"></button>
-    <button type="button" data-color="#FFFFFF" style="background:#FFFFFF" aria-label="White"></button>
-    <button type="button" data-color="#1E293B" style="background:#1E293B" aria-label="Slate"></button>
-    <button type="button" data-color="#131826" style="background:#131826" aria-label="Navy"></button>
-    <button type="button" data-color="#06B6D4" style="background:#06B6D4" aria-label="Cyan"></button>
-    <button type="button" data-color="#F97316" style="background:#F97316" aria-label="Orange"></button>
-  </div>
+<button type="button" data-color="#F5C542" style="background:#F5C542" aria-label="Gold"></button>
+<button type="button" data-color="#10B981" style="background:#10B981" aria-label="Emerald"></button>
+<button type="button" data-color="#2563EB" style="background:#2563EB" aria-label="Blue"></button>
+<button type="button" data-color="#A855F7" style="background:#A855F7" aria-label="Purple"></button>
+</div>
   <label for="campaignColorShade">Custom shade</label>
   <input id="campaignColorHue" type="range" min="0" max="360" value="43" aria-label="Color hue">
 <input id="campaignColorShade" type="range" min="15" max="90" value="57" aria-label="Color shade">
@@ -1498,40 +2082,9 @@ box-shadow:0 1px 5px rgba(0,0,0,.5);
   </div>
 </div>
 
-<div class="campaign-field full">
-<label>Live campaign preview</label>
-<div id="campaignLivePreview" style="padding:18px;border:1px solid var(--border);border-radius:10px;background:#131826;color:#FFFFFF;font-family:Inter,sans-serif;">
-<div id="campaignPreviewBanner" style="height:75px;border-radius:7px;background:#202A3B;margin-bottom:12px;background-size:cover;background-position:center;"></div>
-<div id="campaignPreviewLogo" style="font-size:12px;margin-bottom:10px;">Company logo preview</div>
-<h3 id="campaignPreviewTitle" style="margin:0 0 8px;font-size:18px;">Your campaign title</h3>
-<p id="campaignPreviewText" style="margin:0;font-size:13px;opacity:.85;">Your campaign description will appear here.</p>
-<button id="campaignPreviewButton" type="button" style="margin-top:14px;padding:9px 15px;border:0;border-radius:6px;background:#F5C542;color:#131826;font-weight:700;">Sample action</button>
-</div>
-</div>
-<div class="campaign-step-title">CAMPAIGN DETAILS</div>
-<div class="campaign-fields">
-<div class="campaign-fields">
-<div class="campaign-field full">
-<label for="campaignTitle">Campaign title</label>
-<input id="campaignTitle" type="text" maxlength="120" placeholder="e.g., Summer Brand Awareness" required>
-</div>
-<div class="campaign-field full">
-<label for="campaignDescription">Campaign description</label>
-<textarea id="campaignDescription" maxlength="5000" placeholder="Describe your campaign goals..." required></textarea>
-</div>
-<div class="campaign-field full">
-<label for="campaignInstructions">Participant instructions</label>
-<textarea id="campaignInstructions" maxlength="5000" placeholder="Explain what participants must do..." required></textarea>
-</div>
-<div class="campaign-field full">
-<label for="campaignTargetUrl">Target website URL (optional)</label>
-<input id="campaignTargetUrl" type="url" maxlength="2048" placeholder="https://example.com">
-</div>
-</div>
-
-<div class="campaign-step-navigation">
+<div class="campaign-step-navigation campaign-sticky-footer">
 <button type="button" class="campaign-button campaign-secondary" data-step-back>Back</button>
-<button type="button" class="campaign-button campaign-launch" data-step-next>Next: Survey</button>
+<button type="button" class="campaign-button campaign-launch" data-step-next>Next: Survey →</button>
 </div>
 </div>
 <div class="campaign-step-panel" data-step-panel="2"><div class="campaign-step-title">STEP 2: INTERACTIVE SURVEY</div>

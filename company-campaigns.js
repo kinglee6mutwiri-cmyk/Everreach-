@@ -755,6 +755,29 @@ async function handlePayPalReturn() {
 
 const campaignImagePreviewUrls = {};
 
+function updateCampaignImageFileInfo(previewType, file) {
+  const isLogo = previewType === "logo";
+  const info = document.getElementById(
+    isLogo ? "campaignLogoFileInfo" : "campaignBannerFileInfo"
+  );
+  const label = document.querySelector(
+    `.campaign-upload-choice[for="${isLogo ? "campaignLogoFile" : "campaignBannerFile"}"]`
+  );
+
+  if (info) {
+    info.textContent = file
+      ? `${file.name} · ${(file.size / 1024).toFixed(1)} KB`
+      : isLogo ? "No logo selected" : "No cover selected";
+    info.title = file ? file.name : "";
+  }
+
+  if (label) {
+    label.textContent = file
+      ? isLogo ? "Replace logo" : "Replace cover"
+      : isLogo ? "Upload logo" : "Upload cover";
+  }
+}
+
 function updateCampaignImagePreview(urlFieldId, previewType, url) {
   const isLogo = previewType === "logo";
   const thumb = document.getElementById(
@@ -823,6 +846,7 @@ async function uploadCampaignImage(file, urlFieldId, previewType) {
 
   document.getElementById(urlFieldId).value = "";
   updateCampaignImagePreview(urlFieldId, previewType, localPreviewUrl);
+  updateCampaignImageFileInfo(previewType, file);
   showMessage("Image selected. Uploading now...");
 
   const formData = new FormData();
@@ -881,6 +905,7 @@ document.querySelectorAll("[data-clear-image]").forEach(button => {
     document.getElementById(fileId).value = "";
     document.getElementById(urlId).value = "";
     updateCampaignImagePreview(urlId, type, "");
+    updateCampaignImageFileInfo(type, null);
 
     showMessage(isLogo ? "Company logo removed." : "Cover photo removed.");
   });
@@ -1303,6 +1328,27 @@ if (campaignColorPopover) {
     button.addEventListener("click", () => setCampaignColorDraft(button.dataset.color));
   });
 }
+
+// EVERREACH brand accent preset buttons
+document.querySelectorAll(".campaign-brand-presets [data-color]").forEach(button => {
+  button.addEventListener("click", () => {
+    const hidden = document.getElementById("campaignAccentColor");
+    const control = document.querySelector('[data-color-control="campaignAccentColor"]');
+    const hex = button.dataset.color;
+
+    if (!hidden || !control || !validCampaignHex(hex)) return;
+
+    hidden.value = hex.toUpperCase();
+
+    const swatch = control.querySelector(".campaign-color-swatch");
+    const hexInput = control.querySelector(".campaign-color-hex");
+
+    if (swatch) swatch.style.backgroundColor = hidden.value;
+    if (hexInput) hexInput.value = hidden.value;
+
+    updateCampaignLivePreview();
+  });
+});
 
 if (campaignColorHex) {
   campaignColorHex.addEventListener("input", () => {
