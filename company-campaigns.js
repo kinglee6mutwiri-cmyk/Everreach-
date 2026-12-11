@@ -5,7 +5,19 @@ const currencySelect = document.getElementById("campaignCurrency");
 const campaignList = document.getElementById("campaignList");
 const campaignMessage = document.getElementById("campaignMessage");
 const refreshButton = document.getElementById("refreshCampaigns");
+const toggleSavedCampaignsButton = document.getElementById("toggleSavedCampaigns");
 let editingCampaignId = null;
+
+if (toggleSavedCampaignsButton && campaignList) {
+  toggleSavedCampaignsButton.addEventListener("click", () => {
+    campaignList.hidden = !campaignList.hidden;
+    const expanded = !campaignList.hidden;
+    toggleSavedCampaignsButton.textContent = expanded
+      ? "Hide Campaigns"
+      : "Show Campaigns";
+    toggleSavedCampaignsButton.setAttribute("aria-expanded", String(expanded));
+  });
+}
 
 const campaignFormModal = document.getElementById("campaignFormModal");
 
@@ -473,7 +485,16 @@ function renderCampaigns(campaigns) {
     reward.textContent =
       `Reward: ${formatMoney(campaign.reward_per_completion_minor, campaign.currency)}`;
 
-    card.append(heading, status, reward);
+    const openButton = document.createElement("button");
+    openButton.type = "button";
+    openButton.className = "campaign-button";
+    openButton.textContent = "Open to See";
+    openButton.addEventListener("click", event => {
+      event.stopPropagation();
+      openCampaign(campaign);
+    });
+
+    card.append(heading, status, reward, openButton);
 
     card.addEventListener("click", () => openCampaign(campaign));
     card.addEventListener("keydown", event => {
