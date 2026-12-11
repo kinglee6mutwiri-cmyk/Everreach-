@@ -1813,6 +1813,78 @@ box-shadow:0 1px 5px rgba(0,0,0,.5);
     justify-content:center;
   }
 }
+
+/* Campaign Performance Centre placeholders */
+.performance-stat-grid{
+display:grid;
+grid-template-columns:repeat(2,minmax(0,1fr));
+gap:10px;
+margin-top:16px;
+}
+.performance-stat{
+display:flex;
+flex-direction:column;
+align-items:flex-start;
+gap:7px;
+min-width:0;
+padding:15px 12px;
+border:1px solid var(--border);
+border-radius:10px;
+background:var(--background,#101820);
+color:inherit;
+text-align:left;
+}
+.performance-stat:disabled{
+opacity:1;
+cursor:default;
+}
+.performance-stat-icon{
+font-size:19px;
+color:var(--gold);
+}
+.performance-stat strong{
+font-size:25px;
+}
+.performance-stat span:last-child{
+font-size:11px;
+color:var(--muted);
+}
+.performance-campaign-placeholder{
+display:flex;
+flex-direction:column;
+gap:9px;
+padding:14px;
+margin-top:12px;
+border:1px solid var(--border);
+border-radius:9px;
+}
+.performance-campaign-placeholder strong{
+font-size:14px;
+}
+.performance-campaign-placeholder span{
+font-size:12px;
+color:var(--muted);
+}
+.performance-campaign-placeholder button{
+width:100%;
+}
+.performance-campaign-placeholder button:disabled,
+.campaign-performance button:disabled{
+opacity:.65;
+cursor:default;
+}
+.performance-placeholder-note{
+margin-top:12px;
+font-size:11px;
+line-height:1.6;
+color:var(--muted);
+}
+@media(max-width:760px){
+.performance-stat-grid{
+grid-template-columns:repeat(2,minmax(0,1fr));
+}
+}
+
 </style>
 </head>
 <body>
@@ -2214,20 +2286,66 @@ box-shadow:0 1px 5px rgba(0,0,0,.5);
 </div>
 </section>
 
-<aside>
+
+<aside class="campaign-performance">
 <section class="campaign-page-card">
-<h3>Company Information</h3>
-<div class="campaign-company-details">
-<div><small>Business name</small><strong id="campaignCompanyName">Loading...</strong></div>
-<div><small>Registration number</small><strong id="campaignRegistration">Loading...</strong></div>
-<div><small>Country</small><strong id="campaignCountry">Loading...</strong></div>
-<div><small>Base currency</small><strong id="campaignBaseCurrency">Loading...</strong></div>
-<div><small>Business contact</small><strong id="campaignPhone">Loading...</strong></div>
+<h3>Campaign Performance</h3>
+<p class="campaign-intro">Monitor approved campaigns and participants across your campaigns.</p>
+
+<div class="performance-stat-grid">
+<button class="performance-stat" type="button" disabled>
+<span class="performance-stat-icon">✓</span>
+<strong>--</strong>
+<span>Approved / Displayed</span>
+</button>
+
+<button class="performance-stat" type="button" disabled>
+<span class="performance-stat-icon">👥</span>
+<strong>--</strong>
+<span>Approved Participants</span>
+</button>
+
+<button class="performance-stat" type="button" disabled>
+<span class="performance-stat-icon">×</span>
+<strong>--</strong>
+<span>Rejected Submissions</span>
+</button>
+
+<button class="performance-stat" type="button" disabled>
+<span class="performance-stat-icon">◷</span>
+<strong>--</strong>
+<span>Pending Review</span>
+</button>
 </div>
 </section>
 
+<section class="campaign-page-card">
+<h3>Campaign Participants</h3>
+<p class="campaign-intro">Each campaign has its own approved participant list.</p>
 
+<div class="performance-campaign-placeholder">
+<strong>Campaign 1</strong>
+<span>Approved participants: --</span>
+<button class="campaign-button campaign-secondary" type="button" disabled>View Approved Participants</button>
+</div>
+
+<div class="performance-campaign-placeholder">
+<strong>Campaign 2</strong>
+<span>Approved participants: --</span>
+<button class="campaign-button campaign-secondary" type="button" disabled>View Approved Participants</button>
+</div>
+
+<p class="performance-placeholder-note">Campaign names and participant records will appear here when connected.</p>
+</section>
+
+<section class="campaign-page-card">
+<h3>Rejection Reports</h3>
+<p class="campaign-intro">Private records of rejected submissions and their review reasons.</p>
+<button class="campaign-button campaign-secondary" type="button" disabled>View Rejection Reports</button>
+<p class="performance-placeholder-note">Private review records will be connected separately.</p>
+</section>
 </aside>
+
 </div>
 </main>
 
@@ -2235,25 +2353,5 @@ box-shadow:0 1px 5px rgba(0,0,0,.5);
 <p class="copyright">© 2026 EVERREACH. All rights reserved.</p>
 </footer>
 
-<script>
-async function loadCampaignCompany(){
-try{
-const response = await fetch("/api/company/me",{credentials:"same-origin",cache:"no-store"});
-if(!response.ok) return;
-const data = await response.json();
-const company = data.company;
-if(!company) return;
-document.getElementById("campaignCompanyName").textContent = company.display_name || company.legal_name || "Not provided";
-document.getElementById("campaignRegistration").textContent = company.registration_number || "Not provided";
-const countries = {"KE":"Kenya"};
-document.getElementById("campaignCountry").textContent = countries[company.country_code] || company.country_code || "Not provided";
-document.getElementById("campaignBaseCurrency").textContent = company.base_currency || "Not provided";
-document.getElementById("campaignPhone").textContent = company.contact_phone || "Not provided";
-}catch(error){
-document.getElementById("campaignCompanyName").textContent = "Unable to load";
-}
-}
-loadCampaignCompany();
-</script>
 <script type="module" src="/company-campaigns.js"></script>
 </body>
