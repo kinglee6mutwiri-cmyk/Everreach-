@@ -1885,6 +1885,27 @@ grid-template-columns:repeat(2,minmax(0,1fr));
 }
 }
 
+
+.performance-section-header{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:12px;
+margin-bottom:12px;
+}
+.performance-section-header h3{
+margin-bottom:0;
+}
+.performance-toggle-content[hidden]{
+display:none !important;
+}
+@media(max-width:420px){
+.performance-section-header{
+align-items:flex-start;
+flex-direction:column;
+}
+}
+
 </style>
 </head>
 <body>
@@ -2295,54 +2316,55 @@ grid-template-columns:repeat(2,minmax(0,1fr));
 <div class="performance-stat-grid">
 <button class="performance-stat" type="button" disabled>
 <span class="performance-stat-icon">✓</span>
-<strong>--</strong>
+<strong id="performanceApprovedCampaigns">--</strong>
 <span>Approved / Displayed</span>
 </button>
 
 <button class="performance-stat" type="button" disabled>
 <span class="performance-stat-icon">👥</span>
-<strong>--</strong>
+<strong id="performanceApprovedParticipants">--</strong>
 <span>Approved Participants</span>
 </button>
 
 <button class="performance-stat" type="button" disabled>
 <span class="performance-stat-icon">×</span>
-<strong>--</strong>
+<strong id="performanceRejectedSubmissions">--</strong>
 <span>Rejected Submissions</span>
 </button>
 
 <button class="performance-stat" type="button" disabled>
 <span class="performance-stat-icon">◷</span>
-<strong>--</strong>
+<strong id="performancePendingReview">--</strong>
 <span>Pending Review</span>
 </button>
 </div>
 </section>
 
 <section class="campaign-page-card">
+<div class="performance-section-header">
 <h3>Campaign Participants</h3>
+<button class="campaign-button campaign-secondary" id="toggleCampaignParticipants" type="button" aria-expanded="true" aria-controls="campaignParticipantsContent">Hide Participants</button>
+</div>
+
+<div id="campaignParticipantsContent" class="performance-toggle-content">
 <p class="campaign-intro">Each campaign has its own approved participant list.</p>
-
-<div class="performance-campaign-placeholder">
-<strong>Campaign 1</strong>
-<span>Approved participants: --</span>
-<button class="campaign-button campaign-secondary" type="button" disabled>View Approved Participants</button>
+<div id="campaignParticipantsList"></div>
+<p id="campaignParticipantsEmpty" class="performance-placeholder-note" hidden>No approved participants are available yet.</p>
 </div>
-
-<div class="performance-campaign-placeholder">
-<strong>Campaign 2</strong>
-<span>Approved participants: --</span>
-<button class="campaign-button campaign-secondary" type="button" disabled>View Approved Participants</button>
-</div>
-
-<p class="performance-placeholder-note">Campaign names and participant records will appear here when connected.</p>
 </section>
 
 <section class="campaign-page-card">
+<div class="performance-section-header">
 <h3>Rejection Reports</h3>
+<button class="campaign-button campaign-secondary" id="toggleRejectionReports" type="button" aria-expanded="true" aria-controls="rejectionReportsContent">Hide Reports</button>
+</div>
+
+<div id="rejectionReportsContent" class="performance-toggle-content">
 <p class="campaign-intro">Private records of rejected submissions and their review reasons.</p>
-<button class="campaign-button campaign-secondary" type="button" disabled>View Rejection Reports</button>
-<p class="performance-placeholder-note">Private review records will be connected separately.</p>
+<button class="campaign-button campaign-secondary" id="viewRejectionReportsButton" type="button">View Rejection Reports</button>
+<div id="rejectionReportsList" hidden></div>
+<p id="rejectionReportsEmpty" class="performance-placeholder-note" hidden>No rejected submissions are recorded.</p>
+</div>
 </section>
 </aside>
 
@@ -2352,6 +2374,26 @@ grid-template-columns:repeat(2,minmax(0,1fr));
 <footer>
 <p class="copyright">© 2026 EVERREACH. All rights reserved.</p>
 </footer>
+
+
+<script>
+for (const [buttonId, contentId, hideText, showText] of [
+  ["toggleCampaignParticipants", "campaignParticipantsContent", "Hide Participants", "Show Participants"],
+  ["toggleRejectionReports", "rejectionReportsContent", "Hide Reports", "Show Reports"]
+]) {
+  const button = document.getElementById(buttonId);
+  const content = document.getElementById(contentId);
+
+  if (button && content) {
+    button.addEventListener("click", () => {
+      const isHidden = content.hidden;
+      content.hidden = !isHidden;
+      button.textContent = isHidden ? showText : hideText;
+      button.setAttribute("aria-expanded", String(!isHidden));
+    });
+  }
+}
+</script>
 
 <script type="module" src="/company-campaigns.js"></script>
 </body>

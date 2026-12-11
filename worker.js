@@ -1677,6 +1677,128 @@ return json({error:"Could not retrieve campaigns."},500);
 }
 }
 
+if (path === "/api/company/campaign-performance" && request.method === "GET") {
+  try {
+    const user = await getUser(request, db);
+
+    if (!user || user.role !== "company") {
+      return json({error: "Company account access required."}, 403);
+    }
+
+    const company = await db.prepare(
+      "SELECT id, verification_status FROM companies WHERE owner_email = ?"
+    ).bind(user.email).first();
+
+    if (!company) {
+      return json({error: "Company profile not found."}, 404);
+    }
+
+    if (company.verification_status !== "approved") {
+      return json({error: "Your company account is not approved."}, 403);
+    }
+
+    const performance = await db.prepare(`
+      SELECT
+        (SELECT COUNT(*) FROM campaigns
+         WHERE company_id = ? AND status IN ('approved', 'published'))
+          AS approved_campaigns,
+        (SELECT COUNT(*) FROM campaign_submissions s
+         JOIN campaigns c ON c.id = s.campaign_id
+         WHERE c.company_id = ? AND s.status = 'approved')
+          AS approved_participants,
+        (SELECT COUNT(*) FROM campaign_submissions s
+         JOIN campaigns c ON c.id = s.campaign_id
+         WHERE c.company_id = ? AND s.status = 'rejected')
+          AS rejected_submissions,
+        (SELECT COUNT(*) FROM campaign_submissions s
+         JOIN campaigns c ON c.id = s.campaign_id
+         WHERE c.company_id = ? AND s.status IN ('submitted', 'under_review'))
+          AS pending_review
+    `).bind(company.id, company.id, company.id, company.id).first();
+
+    return json({
+      ok: true,
+      performance: {
+        approvedCampaigns: Number(performance.approved_campaigns || 0),
+        approvedParticipants: Number(performance.approved_participants || 0),
+        rejectedSubmissions: Number(performance.rejected_submissions || 0),
+        pendingReview: Number(performance.pending_review || 0)
+      }
+    });
+  } catch (error) {
+    console.error("Company campaign performance retrieval failed.", error);
+    return json({error: "Could not retrieve campaign performance."}, 500);
+  }
+}
+
+
+if (path === "/api/company/campaign-performance-details" && request.method === "GET") {
+  try {
+    const user = await getUser(request, db);
+
+    if (!user || user.role !== "company") {
+      return json({error: "Company account access required."}, 403);
+    }
+
+    const company = await db.prepare(
+      "SELECT id, verification_status FROM companies WHERE owner_email = ?"
+    ).bind(user.email).first();
+
+    if (!company) {
+      return json({error: "Company profile not found."}, 404);
+    }
+
+    if (company.verification_status !== "approved") {
+      return json({error: "Your company account is not approved."}, 403);
+    }
+
+    const campaignsResult = await db.prepare(`
+      SELECT id, title, status
+      FROM campaigns
+      WHERE company_id = ?
+      ORDER BY created_at DESC
+    `).bind(company.id).all();
+
+    const approvedResult = await db.prepare(`
+      SELECT
+        c.id AS campaign_id,
+        s.id AS submission_id,
+        s.user_email,
+        s.submitted_at,
+        s.reviewed_at
+      FROM campaign_submissions s
+      JOIN campaigns c ON c.id = s.campaign_id
+      WHERE c.company_id = ? AND s.status = 'approved'
+      ORDER BY c.title, s.reviewed_at DESC
+    `).bind(company.id).all();
+
+    const rejectedResult = await db.prepare(`
+      SELECT
+        c.id AS campaign_id,
+        c.title AS campaign_title,
+        s.id AS submission_id,
+        s.user_email,
+        s.review_reason,
+        s.submitted_at,
+        s.reviewed_at
+      FROM campaign_submissions s
+      JOIN campaigns c ON c.id = s.campaign_id
+      WHERE c.company_id = ? AND s.status = 'rejected'
+      ORDER BY s.reviewed_at DESC
+    `).bind(company.id).all();
+
+    return json({
+      ok: true,
+      campaigns: campaignsResult.results || [],
+      approvedParticipants: approvedResult.results || [],
+      rejectionReports: rejectedResult.results || []
+    });
+  } catch (error) {
+    console.error("Company campaign performance details retrieval failed.", error);
+    return json({error: "Could not retrieve campaign performance details."}, 500);
+  }
+}
+
 if (path === "/api/company/campaigns" && request.method === "POST") {
 try {
 const user = await getUser(request, db);
