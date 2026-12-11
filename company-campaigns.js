@@ -1007,6 +1007,11 @@ function renderCampaignQuestions() {
       }
     });
   });
+
+  const addButton = document.getElementById("addCampaignQuestion");
+  if (addButton) {
+    addButton.textContent = `+ Add Question ${campaignQuestions.length + 1}`;
+  }
 }
 
 function collectCampaignQuestions() {
@@ -1030,11 +1035,6 @@ function collectCampaignQuestions() {
 }
 
 document.getElementById("addCampaignQuestion")?.addEventListener("click", () => {
-  if (campaignQuestions.length >= 30) {
-    showMessage("A campaign can contain up to 30 survey questions.", true);
-    return;
-  }
-
   campaignQuestions = collectCampaignQuestions();
   campaignQuestions.push({
     text: "",
