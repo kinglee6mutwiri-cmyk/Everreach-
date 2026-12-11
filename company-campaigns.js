@@ -1074,6 +1074,29 @@ function goToCampaignStep(step) {
   }
 }
 
+
+document.querySelectorAll(".campaign-builder-step").forEach(tab => {
+  tab.setAttribute("role", "button");
+  tab.setAttribute("tabindex", "0");
+  tab.style.cursor = "pointer";
+
+  const openStep = () => {
+    const step = Number(tab.dataset.step);
+    if (step >= 1 && step <= 4) {
+      goToCampaignStep(step);
+    }
+  };
+
+  tab.addEventListener("click", openStep);
+
+  tab.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openStep();
+    }
+  });
+});
+
 document.querySelectorAll("[data-step-next]").forEach(button => {
   button.addEventListener("click", () => {
     const panel = document.querySelector(
