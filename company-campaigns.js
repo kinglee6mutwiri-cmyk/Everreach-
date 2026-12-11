@@ -88,8 +88,6 @@ return `${currency} ${amount.toFixed(digits)}`;
 document.getElementById("campaignTotalBudget").value =
 valid ? total.toFixed(digits) : "";
 
-document.getElementById("campaignEstimatedTotal").textContent =
-formatAmount(total);
 
 const feeDisplay = document.getElementById("campaignEstimatedFee");
 if (feeDisplay) feeDisplay.textContent = formatAmount(fee);

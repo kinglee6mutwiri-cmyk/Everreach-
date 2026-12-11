@@ -1793,7 +1793,18 @@ box-shadow:0 1px 5px rgba(0,0,0,.5);
 <h3>Campaign Setup</h3>
 <p class="campaign-intro">Complete the campaign details and scheduling. You can save your progress as a draft.</p>
 
-<button class="campaign-button campaign-secondary" id="createAnotherCampaignButton" type="button">+ Create Another Campaign</button>
+<button class="campaign-button campaign-create-button" id="createAnotherCampaignButton" type="button">
+<span class="campaign-create-icon" aria-hidden="true">+</span>
+<span>Create Another Campaign</span>
+<span class="campaign-create-arrow" aria-hidden="true">→</span>
+</button>
+<section class="campaign-page-card">
+<div class="campaign-saved-header">
+<h3>Saved Campaigns</h3>
+<button class="campaign-button" id="refreshCampaigns" type="button">Refresh</button>
+</div>
+<div id="campaignList">Loading campaigns...</div>
+</section>
 <div id="campaignFormModal" class="campaign-modal-backdrop" hidden>
 <section class="campaign-modal campaign-form-modal" role="dialog" aria-modal="true" aria-labelledby="campaignFormModalTitle">
 <div class="campaign-modal-header">
@@ -2153,24 +2164,6 @@ box-shadow:0 1px 5px rgba(0,0,0,.5);
 
 <aside>
 <section class="campaign-page-card">
-<h3>Campaign Summary &amp; Budget</h3>
-<div class="campaign-summary-status">DRAFT SETUP</div>
-<div class="campaign-total-label">Estimated Total Budget</div>
-<div class="campaign-total" id="campaignEstimatedTotal">USD 0.00</div>
-<div class="campaign-estimated-fee">
-<small>Estimated EVERREACH service fee (10%)</small>
-<strong id="campaignEstimatedFee">USD 0.00</strong>
-</div>
-<p class="campaign-note">The service fee is calculated from the verified USD budget and paid separately through PayPal before administrator review.</p>
-<div class="company-detail">
-<div><small>Verified USD campaign budget</small><strong id="campaignUsdBudget">Pending draft save</strong></div>
-<div><small>Verified USD reward per completion</small><strong id="campaignUsdReward">Pending draft save</strong></div>
-<div><small>EVERREACH service fee (10%)</small><strong id="campaignPlatformFee">Pending draft save</strong></div>
-</div>
-<p class="campaign-note">Your company pays participants directly after approving valid campaign completions. The EVERREACH service fee is handled separately before campaign review.</p>
-</section>
-
-<section class="campaign-page-card">
 <h3>Company Information</h3>
 <div class="campaign-company-details">
 <div><small>Business name</small><strong id="campaignCompanyName">Loading...</strong></div>
@@ -2181,13 +2174,7 @@ box-shadow:0 1px 5px rgba(0,0,0,.5);
 </div>
 </section>
 
-<section class="campaign-page-card">
-<div class="campaign-saved-header">
-<h3>Saved Campaigns</h3>
-<button class="campaign-button" id="refreshCampaigns" type="button">Refresh</button>
-</div>
-<div id="campaignList">Loading campaigns...</div>
-</section>
+
 </aside>
 </div>
 </main>
@@ -2219,3 +2206,53 @@ loadCampaignCompany();
 <script type="module" src="/company-campaigns.js"></script>
 </body>
 </html>
+
+
+/* EVERREACH premium Create Campaign button */
+.campaign-create-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  padding:13px 20px;
+  min-height:52px;
+  border:1px solid rgba(245,197,66,.75);
+  border-radius:12px;
+  background:linear-gradient(135deg,#F8D96B 0%,#F5C542 48%,#DDAA20 100%);
+  color:#142238;
+  font-weight:800;
+  letter-spacing:.1px;
+  box-shadow:0 5px 16px rgba(245,197,66,.20);
+  transition:transform .2s ease,box-shadow .2s ease,filter .2s ease;
+}
+.campaign-create-button:hover{
+  transform:translateY(-2px);
+  box-shadow:0 8px 22px rgba(245,197,66,.30);
+  filter:brightness(1.04);
+}
+.campaign-create-button:active{
+  transform:translateY(0) scale(.98);
+}
+.campaign-create-icon{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:28px;
+  height:28px;
+  flex:0 0 28px;
+  border-radius:50%;
+  background:#17243A;
+  color:#F5C542;
+  font-size:21px;
+  line-height:1;
+}
+.campaign-create-arrow{
+  font-size:19px;
+  margin-left:3px;
+}
+@media(max-width:600px){
+  .campaign-create-button{
+    width:100%;
+    justify-content:center;
+  }
+}
