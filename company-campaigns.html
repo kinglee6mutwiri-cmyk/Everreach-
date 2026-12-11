@@ -1764,6 +1764,55 @@ box-shadow:0 1px 5px rgba(0,0,0,.5);
   min-width:0;
 }
 
+
+/* EVERREACH premium Create Campaign button */
+.campaign-create-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  padding:13px 20px;
+  min-height:52px;
+  border:1px solid rgba(245,197,66,.75);
+  border-radius:12px;
+  background:linear-gradient(135deg,#F8D96B 0%,#F5C542 48%,#DDAA20 100%);
+  color:#142238;
+  font-weight:800;
+  letter-spacing:.1px;
+  box-shadow:0 5px 16px rgba(245,197,66,.20);
+  transition:transform .2s ease,box-shadow .2s ease,filter .2s ease;
+}
+.campaign-create-button:hover{
+  transform:translateY(-2px);
+  box-shadow:0 8px 22px rgba(245,197,66,.30);
+  filter:brightness(1.04);
+}
+.campaign-create-button:active{
+  transform:translateY(0) scale(.98);
+}
+.campaign-create-icon{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:28px;
+  height:28px;
+  flex:0 0 28px;
+  border-radius:50%;
+  background:#17243A;
+  color:#F5C542;
+  font-size:21px;
+  line-height:1;
+}
+.campaign-create-arrow{
+  font-size:19px;
+  margin-left:3px;
+}
+@media(max-width:600px){
+  .campaign-create-button{
+    width:100%;
+    justify-content:center;
+  }
+}
 </style>
 </head>
 <body>
@@ -2205,54 +2254,3 @@ loadCampaignCompany();
 </script>
 <script type="module" src="/company-campaigns.js"></script>
 </body>
-</html>
-
-
-/* EVERREACH premium Create Campaign button */
-.campaign-create-button{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  gap:12px;
-  padding:13px 20px;
-  min-height:52px;
-  border:1px solid rgba(245,197,66,.75);
-  border-radius:12px;
-  background:linear-gradient(135deg,#F8D96B 0%,#F5C542 48%,#DDAA20 100%);
-  color:#142238;
-  font-weight:800;
-  letter-spacing:.1px;
-  box-shadow:0 5px 16px rgba(245,197,66,.20);
-  transition:transform .2s ease,box-shadow .2s ease,filter .2s ease;
-}
-.campaign-create-button:hover{
-  transform:translateY(-2px);
-  box-shadow:0 8px 22px rgba(245,197,66,.30);
-  filter:brightness(1.04);
-}
-.campaign-create-button:active{
-  transform:translateY(0) scale(.98);
-}
-.campaign-create-icon{
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  width:28px;
-  height:28px;
-  flex:0 0 28px;
-  border-radius:50%;
-  background:#17243A;
-  color:#F5C542;
-  font-size:21px;
-  line-height:1;
-}
-.campaign-create-arrow{
-  font-size:19px;
-  margin-left:3px;
-}
-@media(max-width:600px){
-  .campaign-create-button{
-    width:100%;
-    justify-content:center;
-  }
-}
