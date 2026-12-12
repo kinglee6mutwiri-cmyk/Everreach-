@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0D1830">
+<title>Advertising Studio | EVERREACH</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,Helvetica,sans-serif;background:#F3F5F9;color:#17243A;min-height:100vh}
+.page{width:min(100% - 32px,1050px);margin:28px auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{width:42px;height:42px;border-radius:12px;background:#D4AF37;color:#14213A;display:grid;place-items:center;font-size:21px;font-weight:800}
+.brand-name{font-weight:800;letter-spacing:1px;font-size:15px}
+.brand-sub{font-size:10px;letter-spacing:2px;color:#A17D1D;margin-top:4px}
+.back{color:#34445E;text-decoration:none;font-size:13px;font-weight:700;padding:10px 13px;border:1px solid #DCE2EA;border-radius:10px;background:#fff}
+.hero{background:linear-gradient(125deg,#0D1830,#1B3154);color:#fff;border-radius:20px;padding:30px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;width:230px;height:230px;border:1px solid rgba(212,175,55,.22);border-radius:50%;right:-65px;top:-95px;box-shadow:0 0 0 28px rgba(212,175,55,.04),0 0 0 58px rgba(212,175,55,.03)}
+.eyebrow{color:#E5C65B;font-size:11px;font-weight:800;letter-spacing:2px;margin-bottom:13px}
+.hero h1{font-size:clamp(25px,5vw,38px);line-height:1.15;max-width:600px;margin-bottom:12px}
+.hero p{color:#C6D0DF;line-height:1.6;font-size:14px;max-width:560px}
+.hero-tag{display:inline-block;margin-top:20px;border:1px solid rgba(212,175,55,.5);border-radius:30px;padding:8px 12px;color:#E5C65B;font-size:11px;font-weight:700;letter-spacing:1px}
+.section-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:27px 0 14px}
+.section-heading h2{font-size:18px}
+.section-heading p{font-size:12px;color:#778397;margin-top:5px}
+.workspace-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.feature{background:#fff;border:1px solid #E3E8EF;border-radius:15px;padding:19px;min-height:145px}
+.feature-icon{width:39px;height:39px;border-radius:11px;background:#F8F1D9;color:#8B6A12;display:grid;place-items:center;font-size:19px;margin-bottom:14px}
+.feature h3{font-size:14px;margin-bottom:7px}
+.feature p{font-size:12px;line-height:1.5;color:#748095}
+.footer{margin:28px 0 12px;text-align:center;color:#8791A0;font-size:11px}
+@media(max-width:650px){
+.page{width:calc(100% - 24px);margin:16px auto}
+.hero{padding:23px 20px;border-radius:16px}
+.workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.feature{padding:15px;min-height:140px}
+}
+@media(max-width:380px){.workspace-grid{grid-template-columns:1fr}.topbar{align-items:flex-start}.back{font-size:11px}}
+</style>
+</head>
+<body>
+<main class="page">
+<header class="topbar">
+<div class="brand">
+<div class="brand-mark">E</div>
+<div>
+<div class="brand-name">EVERREACH</div>
+<div class="brand-sub">ADVERTISING STUDIO</div>
+</div>
+</div>
+<a class="back" href="/company-dashboard.html">← Company Dashboard</a>
+</header>
+
+<section class="hero">
+<div class="eyebrow">EVERREACH ADS</div>
+<h1>Make your business impossible to ignore.</h1>
+<p>Promote your products and services, reach new customers and grow your business through EVERREACH.</p>
+<div class="hero-tag">ONE WORLD. ENDLESS OPPORTUNITIES.</div>
+</section>
+
+<div class="section-heading">
+<div>
+<h2>Your Advertising Workspace</h2>
+<p>Everything you need to manage your business promotions.</p>
+</div>
+</div>
+
+<section class="workspace-grid">
+<article class="feature">
+<div class="feature-icon">＋</div>
+<h3>Create Advertisement</h3>
+<p>Create a new product or service advertisement.</p>
+</article>
+<article class="feature">
+<div class="feature-icon">▤</div>
+<h3>My Advertisements</h3>
+<p>View and manage your advertising submissions.</p>
+</article>
+<article class="feature">
+<div class="feature-icon">◇</div>
+<h3>Advertising Packages</h3>
+<p>Explore promotion periods and advertising options.</p>
+</article>
+<article class="feature">
+<div class="feature-icon">★</div>
+<h3>Featured Promotions</h3>
+<p>Explore premium advertising placements.</p>
+</article>
+<article class="feature">
+<div class="feature-icon">⌁</div>
+<h3>Advertising Performance</h3>
+<p>Monitor advertisement views, clicks and enquiries.</p>
+</article>
+<article class="feature">
+<div class="feature-icon">▣</div>
+<h3>Advertising Payments</h3>
+<p>View advertising fees and payment records.</p>
+</article>
+</section>
+
+<footer class="footer">
+EVERREACH TECHNOLOGIES · ONE WORLD. ENDLESS OPPORTUNITIES.<br><br>
+© 2026 EVERREACH. All rights reserved.
+</footer>
+</main>
+</body>
+</html>

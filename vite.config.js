@@ -20,6 +20,7 @@ export default defineConfig({
         companySignup: resolve(process.cwd(), 'company-signup.html'),
         companyDashboard: resolve(process.cwd(), 'company-dashboard.html'),
         companyCampaigns: resolve(process.cwd(), 'company-campaigns.html'),
+        companyAdvertising: resolve(process.cwd(), 'company-advertising.html'),
                 dashboard: resolve(process.cwd(), 'dashboard.html'),
                 profile: resolve(process.cwd(), 'profile.html'),
         admin: resolve(process.cwd(), 'admin.html')
