@@ -508,115 +508,66 @@ function renderCampaigns(campaigns) {
   }
 }
 
-function renderCampaignParticipants(campaigns, participants) {
-  const container = document.getElementById("campaignParticipantsList");
-  const empty = document.getElementById("campaignParticipantsEmpty");
+function renderApprovedCampaignPackages(campaigns) {
+  const container = document.getElementById("approvedCampaignPackagesList");
+  const empty = document.getElementById("approvedCampaignPackagesEmpty");
 
   if (!container) return;
 
   container.replaceChildren();
 
   if (!campaigns.length) {
-    if (empty) {
-      empty.hidden = false;
-      empty.textContent = "No campaigns are available yet.";
-    }
+    if (empty) empty.hidden = false;
     return;
   }
 
   if (empty) empty.hidden = true;
 
   campaigns.forEach(campaign => {
-    const records = participants.filter(
-      item => String(item.campaign_id) === String(campaign.id)
-    );
-
     const card = document.createElement("div");
     card.className = "performance-campaign-placeholder";
 
     const heading = document.createElement("strong");
     heading.textContent = campaign.title || "Untitled campaign";
 
-    const count = document.createElement("span");
-    count.textContent = `Approved participants: ${records.length.toLocaleString()}`;
+    const count = document.createElement("p");
+    count.textContent =
+      `Approved participants: ${Number(campaign.approved_participants || 0).toLocaleString()}`;
 
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "campaign-button campaign-secondary";
-    button.textContent = "View Approved Participants";
-
-    const list = document.createElement("div");
-    list.hidden = true;
-
-    button.addEventListener("click", () => {
-      list.hidden = !list.hidden;
-      button.textContent = list.hidden
-        ? "View Approved Participants"
-        : "Hide Approved Participants";
-    });
-
-    if (!records.length) {
-      const note = document.createElement("p");
-      note.className = "performance-placeholder-note";
-      note.textContent = "No approved participants for this campaign yet.";
-      list.appendChild(note);
-    } else {
-      records.forEach(record => {
-        const item = document.createElement("p");
-        item.textContent = record.user_email || "Participant";
-        list.appendChild(item);
-      });
-    }
-
-    card.append(heading, count, button, list);
+    card.append(heading, count);
     container.appendChild(card);
   });
 }
 
-function renderRejectionReports(reports) {
-  const container = document.getElementById("rejectionReportsList");
-  const empty = document.getElementById("rejectionReportsEmpty");
-  const button = document.getElementById("viewRejectionReportsButton");
+function renderRejectedCampaignPackages(campaigns) {
+  const container = document.getElementById("rejectedCampaignPackagesList");
+  const empty = document.getElementById("rejectedCampaignPackagesEmpty");
 
-  if (!container || !button) return;
+  if (!container) return;
 
   container.replaceChildren();
 
-  if (!reports.length) {
+  if (!campaigns.length) {
     if (empty) empty.hidden = false;
-  } else {
-    if (empty) empty.hidden = true;
-
-    reports.forEach(report => {
-      const card = document.createElement("div");
-      card.className = "performance-campaign-placeholder";
-
-      const heading = document.createElement("strong");
-      heading.textContent = report.campaign_title || "Campaign";
-
-      const participant = document.createElement("p");
-      participant.textContent = `Participant: ${report.user_email || "Unavailable"}`;
-
-      const reason = document.createElement("p");
-      reason.textContent = `Review reason: ${report.review_reason || "No reason recorded."}`;
-
-      const submitted = document.createElement("p");
-      submitted.textContent = `Submitted: ${report.submitted_at || "Unavailable"}`;
-
-      const reviewed = document.createElement("p");
-      reviewed.textContent = `Reviewed: ${report.reviewed_at || "Unavailable"}`;
-
-      card.append(heading, participant, reason, submitted, reviewed);
-      container.appendChild(card);
-    });
+    return;
   }
 
-  button.onclick = () => {
-    container.hidden = !container.hidden;
-    button.textContent = container.hidden
-      ? "View Rejection Reports"
-      : "Hide Rejection Reports";
-  };
+  if (empty) empty.hidden = true;
+
+  campaigns.forEach(campaign => {
+    const card = document.createElement("div");
+    card.className = "performance-campaign-placeholder";
+
+    const heading = document.createElement("strong");
+    heading.textContent = campaign.title || "Untitled campaign";
+
+    const reason = document.createElement("p");
+    reason.textContent =
+      `Admin rejection reason: ${campaign.rejection_reason || "No rejection reason recorded."}`;
+
+    card.append(heading, reason);
+    container.appendChild(card);
+  });
 }
 
 async function loadCampaignPerformanceDetails() {
@@ -625,25 +576,67 @@ async function loadCampaignPerformanceDetails() {
       "/api/company/campaign-performance-details"
     );
 
-    renderCampaignParticipants(
-      result.campaigns || [],
-      result.approvedParticipants || []
-    );
-
-    renderRejectionReports(result.rejectionReports || []);
+    renderApprovedCampaignPackages(result.approvedCampaigns || []);
+    renderRejectedCampaignPackages(result.rejectedCampaigns || []);
   } catch (error) {
     showMessage(
-      error.message || "Could not load participant and rejection records.",
+      error.message || "Could not load campaign performance reports.",
       true
     );
   }
+}
+
+const approvedPackagesPanel = document.getElementById("approvedCampaignPackages");
+const rejectedPackagesPanel = document.getElementById("rejectedCampaignPackages");
+const openApprovedPackagesButton = document.getElementById("openApprovedCampaignPackages");
+const openRejectedPackagesButton = document.getElementById("openRejectedCampaignPackages");
+const hideApprovedPackagesButton = document.getElementById("hideApprovedCampaignPackages");
+const hideRejectedPackagesButton = document.getElementById("hideRejectedCampaignPackages");
+
+function closeCampaignPerformanceReports() {
+  if (approvedPackagesPanel) approvedPackagesPanel.hidden = true;
+  if (rejectedPackagesPanel) rejectedPackagesPanel.hidden = true;
+
+  if (openApprovedPackagesButton) {
+    openApprovedPackagesButton.setAttribute("aria-expanded", "false");
+  }
+
+  if (openRejectedPackagesButton) {
+    openRejectedPackagesButton.setAttribute("aria-expanded", "false");
+  }
+}
+
+if (openApprovedPackagesButton && approvedPackagesPanel) {
+  openApprovedPackagesButton.addEventListener("click", () => {
+    closeCampaignPerformanceReports();
+    approvedPackagesPanel.hidden = false;
+    openApprovedPackagesButton.setAttribute("aria-expanded", "true");
+    approvedPackagesPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+
+if (openRejectedPackagesButton && rejectedPackagesPanel) {
+  openRejectedPackagesButton.addEventListener("click", () => {
+    closeCampaignPerformanceReports();
+    rejectedPackagesPanel.hidden = false;
+    openRejectedPackagesButton.setAttribute("aria-expanded", "true");
+    rejectedPackagesPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+
+if (hideApprovedPackagesButton) {
+  hideApprovedPackagesButton.addEventListener("click", closeCampaignPerformanceReports);
+}
+
+if (hideRejectedPackagesButton) {
+  hideRejectedPackagesButton.addEventListener("click", closeCampaignPerformanceReports);
 }
 
 async function loadCampaignPerformance() {
   const fields = {
     approvedCampaigns: document.getElementById("performanceApprovedCampaigns"),
     approvedParticipants: document.getElementById("performanceApprovedParticipants"),
-    rejectedSubmissions: document.getElementById("performanceRejectedSubmissions"),
+    rejectedCampaigns: document.getElementById("performanceRejectedCampaigns"),
     pendingReview: document.getElementById("performancePendingReview")
   };
 

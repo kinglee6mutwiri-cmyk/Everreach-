@@ -2314,58 +2314,50 @@ flex-direction:column;
 <p class="campaign-intro">Monitor approved campaigns and participants across your campaigns.</p>
 
 <div class="performance-stat-grid">
-<button class="performance-stat" type="button" disabled>
-<span class="performance-stat-icon">✓</span>
+<button class="performance-stat" id="openApprovedCampaignPackages" type="button" aria-controls="approvedCampaignPackages" aria-expanded="false">
+<span class="performance-stat-icon"></span>
 <strong id="performanceApprovedCampaigns">--</strong>
 <span>Approved / Displayed</span>
 </button>
-
 <button class="performance-stat" type="button" disabled>
-<span class="performance-stat-icon">👥</span>
+<span class="performance-stat-icon"></span>
 <strong id="performanceApprovedParticipants">--</strong>
 <span>Approved Participants</span>
 </button>
-
-<button class="performance-stat" type="button" disabled>
-<span class="performance-stat-icon">×</span>
-<strong id="performanceRejectedSubmissions">--</strong>
-<span>Rejected Submissions</span>
+<button class="performance-stat" id="openRejectedCampaignPackages" type="button" aria-controls="rejectedCampaignPackages" aria-expanded="false">
+<span class="performance-stat-icon"></span>
+<strong id="performanceRejectedCampaigns">--</strong>
+<span>Rejected Campaigns</span>
 </button>
-
 <button class="performance-stat" type="button" disabled>
-<span class="performance-stat-icon">◷</span>
+<span class="performance-stat-icon"></span>
 <strong id="performancePendingReview">--</strong>
 <span>Pending Review</span>
 </button>
 </div>
 </section>
 
-<section class="campaign-page-card">
-<div class="performance-section-header">
-<h3>Campaign Participants</h3>
-<button class="campaign-button campaign-secondary" id="toggleCampaignParticipants" type="button" aria-expanded="true" aria-controls="campaignParticipantsContent">Hide Participants</button>
-</div>
 
-<div id="campaignParticipantsContent" class="performance-toggle-content">
-<p class="campaign-intro">Each campaign has its own approved participant list.</p>
-<div id="campaignParticipantsList"></div>
-<p id="campaignParticipantsEmpty" class="performance-placeholder-note" hidden>No approved participants are available yet.</p>
-</div>
+<section class="campaign-page-card" id="approvedCampaignPackages" hidden>
+  <div class="performance-section-header">
+    <h3>Approved Campaign Packages</h3>
+    <button class="campaign-button campaign-secondary" id="hideApprovedCampaignPackages" type="button">Hide</button>
+  </div>
+  <p class="campaign-intro">Your approved and displayed campaigns, with approved participant totals.</p>
+  <div id="approvedCampaignPackagesList"></div>
+  <p id="approvedCampaignPackagesEmpty" class="performance-placeholder-note" hidden>No approved campaigns are available yet.</p>
 </section>
 
-<section class="campaign-page-card">
-<div class="performance-section-header">
-<h3>Rejection Reports</h3>
-<button class="campaign-button campaign-secondary" id="toggleRejectionReports" type="button" aria-expanded="true" aria-controls="rejectionReportsContent">Hide Reports</button>
-</div>
-
-<div id="rejectionReportsContent" class="performance-toggle-content">
-<p class="campaign-intro">Private records of rejected submissions and their review reasons.</p>
-<button class="campaign-button campaign-secondary" id="viewRejectionReportsButton" type="button">View Rejection Reports</button>
-<div id="rejectionReportsList" hidden></div>
-<p id="rejectionReportsEmpty" class="performance-placeholder-note" hidden>No rejected submissions are recorded.</p>
-</div>
+<section class="campaign-page-card" id="rejectedCampaignPackages" hidden>
+  <div class="performance-section-header">
+    <h3>Rejected Campaigns</h3>
+    <button class="campaign-button campaign-secondary" id="hideRejectedCampaignPackages" type="button">Hide</button>
+  </div>
+  <p class="campaign-intro">Campaigns rejected by EVERREACH Admin and their review reasons.</p>
+  <div id="rejectedCampaignPackagesList"></div>
+  <p id="rejectedCampaignPackagesEmpty" class="performance-placeholder-note" hidden>No rejected campaigns are recorded.</p>
 </section>
+
 </aside>
 
 </div>
@@ -2376,24 +2368,7 @@ flex-direction:column;
 </footer>
 
 
-<script>
-for (const [buttonId, contentId, hideText, showText] of [
-  ["toggleCampaignParticipants", "campaignParticipantsContent", "Hide Participants", "Show Participants"],
-  ["toggleRejectionReports", "rejectionReportsContent", "Hide Reports", "Show Reports"]
-]) {
-  const button = document.getElementById(buttonId);
-  const content = document.getElementById(contentId);
 
-  if (button && content) {
-    button.addEventListener("click", () => {
-      const isHidden = content.hidden;
-      content.hidden = !isHidden;
-      button.textContent = isHidden ? showText : hideText;
-      button.setAttribute("aria-expanded", String(!isHidden));
-    });
-  }
-}
-</script>
 
 <script type="module" src="/company-campaigns.js"></script>
 </body>

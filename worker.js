@@ -1706,14 +1706,12 @@ if (path === "/api/company/campaign-performance" && request.method === "GET") {
          JOIN campaigns c ON c.id = s.campaign_id
          WHERE c.company_id = ? AND s.status = 'approved')
           AS approved_participants,
-        (SELECT COUNT(*) FROM campaign_submissions s
-         JOIN campaigns c ON c.id = s.campaign_id
-         WHERE c.company_id = ? AND s.status = 'rejected')
-          AS rejected_submissions,
-        (SELECT COUNT(*) FROM campaign_submissions s
-         JOIN campaigns c ON c.id = s.campaign_id
-         WHERE c.company_id = ? AND s.status IN ('submitted', 'under_review'))
-          AS pending_review
+        (SELECT COUNT(*) FROM campaigns
+        WHERE company_id = ? AND status = 'rejected')
+        AS rejected_campaigns,
+        (SELECT COUNT(*) FROM campaigns
+        WHERE company_id = ? AND status = 'pending_review')
+        AS pending_review
     `).bind(company.id, company.id, company.id, company.id).first();
 
     return json({
@@ -1721,7 +1719,7 @@ if (path === "/api/company/campaign-performance" && request.method === "GET") {
       performance: {
         approvedCampaigns: Number(performance.approved_campaigns || 0),
         approvedParticipants: Number(performance.approved_participants || 0),
-        rejectedSubmissions: Number(performance.rejected_submissions || 0),
+        rejectedCampaigns: Number(performance.rejected_campaigns || 0),
         pendingReview: Number(performance.pending_review || 0)
       }
     });
@@ -1752,53 +1750,43 @@ if (path === "/api/company/campaign-performance-details" && request.method === "
       return json({error: "Your company account is not approved."}, 403);
     }
 
-    const campaignsResult = await db.prepare(`
-      SELECT id, title, status
-      FROM campaigns
-      WHERE company_id = ?
-      ORDER BY created_at DESC
-    `).bind(company.id).all();
-
     const approvedResult = await db.prepare(`
       SELECT
-        c.id AS campaign_id,
-        s.id AS submission_id,
-        s.user_email,
-        s.submitted_at,
-        s.reviewed_at
-      FROM campaign_submissions s
-      JOIN campaigns c ON c.id = s.campaign_id
-      WHERE c.company_id = ? AND s.status = 'approved'
-      ORDER BY c.title, s.reviewed_at DESC
+        c.id,
+        c.title,
+        c.status,
+        COUNT(s.id) AS approved_participants
+      FROM campaigns c
+      LEFT JOIN campaign_submissions s
+        ON s.campaign_id = c.id AND s.status = 'approved'
+      WHERE c.company_id = ?
+        AND c.status IN ('approved', 'published')
+      GROUP BY c.id, c.title, c.status, c.created_at
+      ORDER BY c.created_at DESC
     `).bind(company.id).all();
 
     const rejectedResult = await db.prepare(`
       SELECT
-        c.id AS campaign_id,
-        c.title AS campaign_title,
-        s.id AS submission_id,
-        s.user_email,
-        s.review_reason,
-        s.submitted_at,
-        s.reviewed_at
-      FROM campaign_submissions s
-      JOIN campaigns c ON c.id = s.campaign_id
-      WHERE c.company_id = ? AND s.status = 'rejected'
-      ORDER BY s.reviewed_at DESC
+        id,
+        title,
+        status,
+        rejection_reason,
+        reviewed_at
+      FROM campaigns
+      WHERE company_id = ? AND status = 'rejected'
+      ORDER BY updated_at DESC
     `).bind(company.id).all();
 
     return json({
       ok: true,
-      campaigns: campaignsResult.results || [],
-      approvedParticipants: approvedResult.results || [],
-      rejectionReports: rejectedResult.results || []
+      approvedCampaigns: approvedResult.results || [],
+      rejectedCampaigns: rejectedResult.results || []
     });
   } catch (error) {
     console.error("Company campaign performance details retrieval failed.", error);
     return json({error: "Could not retrieve campaign performance details."}, 500);
   }
 }
-
 if (path === "/api/company/campaigns" && request.method === "POST") {
 try {
 const user = await getUser(request, db);
