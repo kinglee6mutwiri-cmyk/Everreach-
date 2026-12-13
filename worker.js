@@ -1643,6 +1643,339 @@ if (path === "/api/company/campaign-media/upload" && request.method === "POST") 
   }
 }
 
+if (path === "/api/company/advertising-media/upload" && request.method === "POST") {
+  try {
+    const user = await getUser(request, db);
+
+    if (!user || user.role !== "company") {
+      return json({error:"Company account access required."},403);
+    }
+
+    const company = await db.prepare(
+      "SELECT id, verification_status FROM companies WHERE owner_email = ?"
+    ).bind(user.email).first();
+
+    if (!company) {
+      return json({error:"Company profile not found."},404);
+    }
+
+    if (company.verification_status !== "approved") {
+      return json({error:"Your company account is not approved."},403);
+    }
+
+    if (!env.CLOUDINARY_CLOUD_NAME ||
+        !env.CLOUDINARY_API_KEY ||
+        !env.CLOUDINARY_API_SECRET) {
+      return json({error:"Image storage is not configured."},503);
+    }
+
+    if (!(request.headers.get("Content-Type") || "").includes("multipart/form-data")) {
+      return json({error:"Send the image as multipart form data."},400);
+    }
+
+    const form = await request.formData();
+    const file = form.get("file");
+
+    if (!file || typeof file.arrayBuffer !== "function") {
+      return json({error:"Image file is required."},400);
+    }
+
+    if (file.size < 1 || file.size > 5 * 1024 * 1024) {
+      return json({error:"Image must be no larger than 5 MB."},413);
+    }
+
+    if (file.type !== "image/png" && file.type !== "image/jpeg") {
+      return json({error:"Only PNG and JPEG images are allowed."},400);
+    }
+
+    const bytes = new Uint8Array(await file.slice(0,8).arrayBuffer());
+    const isPng = bytes.length >= 8 &&
+      bytes[0] === 0x89 && bytes[1] === 0x50 &&
+      bytes[2] === 0x4e && bytes[3] === 0x47 &&
+      bytes[4] === 0x0d && bytes[5] === 0x0a &&
+      bytes[6] === 0x1a && bytes[7] === 0x0a;
+
+    const isJpeg = bytes.length >= 3 &&
+      bytes[0] === 0xff && bytes[1] === 0xd8 &&
+      bytes[2] === 0xff;
+
+    if (!isPng && !isJpeg) {
+      return json({error:"The uploaded file is not a valid PNG or JPEG image."},400);
+    }
+
+    if ((isPng && file.type !== "image/png") ||
+        (isJpeg && file.type !== "image/jpeg")) {
+      return json({error:"Image file type does not match its contents."},400);
+    }
+
+    const cloudName = env.CLOUDINARY_CLOUD_NAME;
+    const timestamp = Math.floor(Date.now() / 1000);
+    const folder = "everreach/advertising-media";
+    const publicId = `${company.id}_${token()}`;
+
+    const signatureInput =
+      `folder=${folder}&public_id=${publicId}&timestamp=${timestamp}` +
+      env.CLOUDINARY_API_SECRET;
+
+    const signatureBytes = await crypto.subtle.digest(
+      "SHA-1",
+      new TextEncoder().encode(signatureInput)
+    );
+
+    const signature = Array.from(new Uint8Array(signatureBytes))
+      .map(b => b.toString(16).padStart(2,"0"))
+      .join("");
+
+    const uploadForm = new FormData();
+    uploadForm.append("file",file,"advertisement-image");
+    uploadForm.append("api_key",env.CLOUDINARY_API_KEY);
+    uploadForm.append("timestamp",String(timestamp));
+    uploadForm.append("folder",folder);
+    uploadForm.append("public_id",publicId);
+    uploadForm.append("signature",signature);
+
+    const uploadResponse = await fetch(
+      `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+      {method:"POST",body:uploadForm}
+    );
+
+    const uploaded = await uploadResponse.json().catch(() => ({}));
+
+    if (!uploadResponse.ok || !uploaded.secure_url) {
+      console.error("Cloudinary upload failed.",uploaded.error || uploadResponse.status);
+      return json({error:"Image upload failed. Please try again."},502);
+    }
+
+    await logActivity(
+      db,user.email,user.email,
+      "advertising_media_uploaded",
+      publicId
+    );
+
+    return json({
+      ok:true,
+      url:uploaded.secure_url,
+      publicId:uploaded.public_id,
+      format:uploaded.format
+    });
+  } catch (error) {
+    console.error("Advertising media upload failed.",error);
+    return json({error:"Could not upload advertisement image."},500);
+  }
+}
+
+
+if (path === "/api/company/advertising-packages" && request.method === "GET") {
+ try {
+  const user = await getUser(request, db);
+  if (!user || user.role !== "company") {
+   return json({error:"Company account access required."},403);
+  }
+
+  const company = await db.prepare(
+   "SELECT id, verification_status FROM companies WHERE owner_email = ?"
+  ).bind(user.email).first();
+
+  if (!company) return json({error:"Company profile not found."},404);
+  if (company.verification_status !== "approved") {
+   return json({error:"Your company account is not approved."},403);
+  }
+
+  const result = await db.prepare(
+   "SELECT id, name, description, duration_days, price_minor, currency FROM advertising_packages WHERE is_active = 1 ORDER BY duration_days ASC, id ASC"
+  ).all();
+
+  return json({ok:true, packages:result.results || []});
+ } catch (error) {
+  console.error("Advertising package retrieval failed.",error);
+  return json({error:"Could not retrieve advertising packages."},500);
+ }
+}
+
+if (path === "/api/company/advertisements" && request.method === "GET") {
+  try {
+    const user = await getUser(request, db);
+    if (!user || user.role !== "company") {
+      return json({error:"Company account access required."},403);
+    }
+
+    const company = await db.prepare(
+      "SELECT id, verification_status FROM companies WHERE owner_email = ?"
+    ).bind(user.email).first();
+
+    if (!company) return json({error:"Company profile not found."},404);
+    if (company.verification_status !== "approved") {
+      return json({error:"Your company account is not approved."},403);
+    }
+
+    const result = await db.prepare(
+      "SELECT id, title, category, target_location, description, image_url, image_public_id, destination_url, cta_label, compliance_confirmed, status, package_id, rejection_reason, submitted_at, approved_at, starts_at, ends_at, created_at, updated_at FROM advertisements WHERE company_id = ? ORDER BY updated_at DESC LIMIT 100"
+    ).bind(company.id).all();
+
+    return json({ok:true, advertisements:result.results || []});
+  } catch (error) {
+    console.error("Company advertisement retrieval failed.",error);
+    return json({error:"Could not retrieve advertisements."},500);
+  }
+}
+
+if (path === "/api/company/advertisements" && request.method === "POST") {
+  try {
+    const user = await getUser(request, db);
+    if (!user || user.role !== "company") {
+      return json({error:"Company account access required."},403);
+    }
+
+    const company = await db.prepare(
+      "SELECT id, verification_status FROM companies WHERE owner_email = ?"
+    ).bind(user.email).first();
+
+    if (!company) return json({error:"Company profile not found."},404);
+    if (company.verification_status !== "approved") {
+      return json({error:"Your company account is not approved."},403);
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({error:"Invalid request body."},400);
+    }
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return json({error:"Invalid advertisement details."},400);
+    }
+
+    const optionalText = value => {
+      if (value === undefined || value === null) return null;
+      const result = String(value).trim();
+      return result || null;
+    };
+
+    const title = optionalText(body.title);
+    const category = optionalText(body.category);
+    const targetLocation = optionalText(body.targetLocation) || "All Locations";
+    const description = optionalText(body.description);
+    const imageUrl = optionalText(body.imageUrl);
+    const imagePublicId = optionalText(body.imagePublicId);
+    const destinationUrl = optionalText(body.destinationUrl);
+    const ctaLabel = optionalText(body.ctaLabel);
+    const complianceConfirmed = body.complianceConfirmed === true ? 1 : 0;
+
+    if (title && title.length > 60) {
+      return json({error:"Advertisement title must not exceed 60 characters."},400);
+    }
+    if (description && description.length > 150) {
+      return json({error:"Advertisement description must not exceed 150 characters."},400);
+    }
+    if (category && category.length > 60) {
+      return json({error:"Advertisement category is too long."},400);
+    }
+    if (targetLocation.length > 100) {
+      return json({error:"Target location is too long."},400);
+    }
+
+    const allowedCtas = ["Shop Now","Learn More","Chat on WhatsApp","Contact Us","Book Now"];
+    if (ctaLabel && !allowedCtas.includes(ctaLabel)) {
+      return json({error:"Select a valid advertisement button."},400);
+    }
+
+    if (destinationUrl) {
+      if (destinationUrl.length > 2048) {
+        return json({error:"Destination URL is too long."},400);
+      }
+      try {
+        const parsed = new URL(destinationUrl);
+        if (parsed.protocol !== "https:" || !parsed.hostname ||
+            parsed.username || parsed.password) {
+          return json({error:"Destination URL must be a valid HTTPS link."},400);
+        }
+      } catch {
+        return json({error:"Enter a valid HTTPS destination URL."},400);
+      }
+    }
+
+    if ((imageUrl && !imagePublicId) || (!imageUrl && imagePublicId)) {
+      return json({error:"Advertisement image details are incomplete."},400);
+    }
+
+    if (imageUrl && imagePublicId) {
+      try {
+        const parsedImage = new URL(imageUrl);
+        const expectedPath = `/${env.CLOUDINARY_CLOUD_NAME}/image/upload/`;
+        const expectedPublicId = `everreach/advertising-media/${company.id}_`;
+        if (
+          parsedImage.protocol !== "https:" ||
+          parsedImage.hostname !== "res.cloudinary.com" ||
+          !parsedImage.pathname.includes(expectedPath) ||
+          !imagePublicId.startsWith(expectedPublicId)
+        ) {
+          return json({error:"The advertisement image is not a valid company upload."},400);
+        }
+      } catch {
+        return json({error:"Enter a valid advertisement image."},400);
+      }
+    }
+
+    const now = new Date().toISOString();
+    const advertisementId = body.id === undefined || body.id === null || body.id === ""
+      ? null : Number(body.id);
+
+    if (advertisementId !== null &&
+        (!Number.isSafeInteger(advertisementId) || advertisementId < 1)) {
+      return json({error:"Invalid advertisement ID."},400);
+    }
+
+    let id;
+
+    if (advertisementId !== null) {
+      const result = await db.prepare(
+        "UPDATE advertisements SET title = ?, category = ?, target_location = ?, description = ?, image_url = ?, image_public_id = ?, destination_url = ?, cta_label = ?, compliance_confirmed = ?, updated_at = ? WHERE id = ? AND company_id = ? AND status = 'draft'"
+      ).bind(
+        title, category, targetLocation, description, imageUrl,
+        imagePublicId, destinationUrl, ctaLabel, complianceConfirmed,
+        now, advertisementId, company.id
+      ).run();
+
+      if (!result.meta || result.meta.changes !== 1) {
+        return json({error:"Draft not found or it can no longer be edited."},404);
+      }
+      id = advertisementId;
+    } else {
+      const result = await db.prepare(
+        "INSERT INTO advertisements (company_id, title, category, target_location, description, image_url, image_public_id, destination_url, cta_label, compliance_confirmed, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?)"
+      ).bind(
+        company.id, title, category, targetLocation, description,
+        imageUrl, imagePublicId, destinationUrl, ctaLabel,
+        complianceConfirmed, now, now
+      ).run();
+
+      id = result.meta && result.meta.last_row_id;
+      if (!Number.isSafeInteger(id)) {
+        return json({error:"Advertisement may have been saved, but its confirmation could not be retrieved. Refresh your list before retrying."},500);
+      }
+    }
+
+    const advertisement = await db.prepare(
+      "SELECT id, title, category, target_location, description, image_url, image_public_id, destination_url, cta_label, compliance_confirmed, status, created_at, updated_at FROM advertisements WHERE id = ? AND company_id = ?"
+    ).bind(id, company.id).first();
+
+    await logActivity(
+      db, user.email, user.email, "advertisement_draft_saved", String(id)
+    );
+
+    return json({
+      ok:true,
+      message:"Advertisement saved as a free draft. No payment has been made and it has not been submitted for approval.",
+      advertisement
+    }, advertisementId === null ? 201 : 200);
+
+  } catch (error) {
+    console.error("Company advertisement draft saving failed.",error);
+    return json({error:"Could not save the advertisement draft."},500);
+  }
+}
+
 if (path === "/api/company/campaigns" && request.method === "GET") {
 try {
 const user = await getUser(request, db);
