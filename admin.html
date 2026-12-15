@@ -154,6 +154,158 @@ button,.button,.secondary,.danger{padding:6px 14px;font-size:13px;border-radius:
 #adminWalletSection #viewAdminWallet{align-self:flex-start}
 #adminWalletSection .admin-wallet-withdraw{margin-top:auto;padding-top:12px}
 #adminWalletSection .admin-wallet-withdraw button{width:100%}
+
+/* Advertising package manager */
+#advertisingPackagesPanel .advertising-package-editor {
+  margin: 18px 0 26px;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #e2e8ee;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(15,30,54,.05);
+}
+#advertisingPackagesPanel .advertising-package-editor form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.advertising-package-fields {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 14px;
+}
+.advertising-package-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.advertising-package-field input,
+.advertising-package-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.advertising-package-description textarea {
+  width: 100%;
+}
+.advertising-package-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  margin: 2px 0;
+}
+.advertising-package-checkbox input {
+  width: auto;
+  margin: 0;
+}
+.advertising-package-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#saveAdvertisingPackage {
+  background: #2d6a5e;
+  color: #fff;
+  border: 1px solid #2d6a5e;
+}
+#resetAdvertisingPackage {
+  background: #fff;
+  color: #263445;
+  border: 1px solid #cbd5df;
+}
+.advertising-saved-packages {
+  margin-top: 10px;
+}
+.advertising-saved-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.advertising-saved-heading h3,
+.advertising-saved-heading p {
+  margin: 0;
+}
+.advertising-saved-heading p {
+  color: #64748b;
+  font-size: 13px;
+}
+#adminAdvertisingPackages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(240px,1fr));
+  gap: 14px;
+}
+#adminAdvertisingPackages .advertising-package-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #e2e8ee;
+  border-radius: 12px;
+  background: #fff;
+}
+.advertising-package-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.advertising-package-card-top h4 {
+  margin: 0;
+  font-size: 17px;
+}
+.advertising-package-status {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.advertising-package-status.is-active {
+  color: #166534;
+  background: #dcfce7;
+}
+.advertising-package-status.is-inactive {
+  color: #64748b;
+  background: #eef1f4;
+}
+.advertising-package-details {
+  margin: 0;
+  color: #263445;
+  font-weight: 700;
+}
+.advertising-package-description-text {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.advertising-package-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+.advertising-package-card-actions button {
+  flex: 1;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .advertising-package-fields {
+    grid-template-columns: 1fr;
+  }
+  .advertising-package-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .advertising-package-actions button {
+    width: 100%;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -261,39 +413,51 @@ button,.button,.secondary,.danger{padding:6px 14px;font-size:13px;border-radius:
 <h3>Advertising Packages</h3>
 <p>Set package duration and price in USD. Only activated packages are available to companies.</p>
 
-<div id="adminAdvertisingPackages" aria-live="polite">
-Loading advertising packages...
-</div>
-
-<div class="card" id="advertisingPackageEditor">
+<div class="card advertising-package-editor" id="advertisingPackageEditor">
 <h3 id="advertisingPackageEditorTitle">Create Advertising Package</h3>
-
 <form id="advertisingPackageForm">
 <input type="hidden" id="advertisingPackageId">
 
 <label for="advertisingPackageName">Package Name</label>
 <input id="advertisingPackageName" type="text" maxlength="60" placeholder="e.g. Starter" required>
 
+<div class="advertising-package-fields">
+<div class="advertising-package-field">
 <label for="advertisingPackageDuration">Duration (days)</label>
 <input id="advertisingPackageDuration" type="number" min="1" max="365" placeholder="e.g. 7" required>
-
+</div>
+<div class="advertising-package-field">
 <label for="advertisingPackagePrice">Price (USD)</label>
 <input id="advertisingPackagePrice" type="number" min="0.01" max="1000000" step="0.01" placeholder="Enter price in USD" required>
+</div>
+</div>
 
+<div class="advertising-package-field advertising-package-description">
 <label for="advertisingPackageDescription">Description</label>
 <textarea id="advertisingPackageDescription" maxlength="500" rows="3" placeholder="Describe this package"></textarea>
+</div>
 
-<label>
+<label class="advertising-package-checkbox">
 <input id="advertisingPackageActive" type="checkbox">
-Activate this package
+<span>Activate this package</span>
 </label>
 
-<div>
+<div class="advertising-package-actions">
 <button type="submit" id="saveAdvertisingPackage">Save Package</button>
 <button type="button" id="resetAdvertisingPackage">Clear Form</button>
 </div>
 <p id="advertisingPackageMessage" role="status" aria-live="polite"></p>
 </form>
+</div>
+
+<div class="advertising-saved-packages">
+<div class="advertising-saved-heading">
+<h3>Saved Packages</h3>
+<p id="advertisingPackageCount">0 packages</p>
+</div>
+<div id="adminAdvertisingPackages" aria-live="polite">
+Loading advertising packages...
+</div>
 </div>
 </div>
 
@@ -912,44 +1076,59 @@ function editAdvertisingPackage(pkg) {
 }
 
 function renderAdvertisingPackages() {
- advertisingPackageList.replaceChildren();
+advertisingPackageList.replaceChildren();
 
- if (!advertisingPackages.length) {
-  advertisingPackageList.textContent = "No advertising packages have been created yet.";
-  return;
- }
+const count = document.getElementById("advertisingPackageCount");
+if (count) {
+count.textContent = `${advertisingPackages.length} ${advertisingPackages.length === 1 ? "package" : "packages"}`;
+}
 
- advertisingPackages.forEach(pkg => {
-  const card = document.createElement("article");
-  card.className = "card";
+if (!advertisingPackages.length) {
+advertisingPackageList.textContent = "No advertising packages have been created yet.";
+return;
+}
 
-  const heading = document.createElement("h4");
-  heading.textContent = pkg.name;
+advertisingPackages.forEach(pkg => {
+const card = document.createElement("article");
+card.className = "card advertising-package-card";
 
-  const details = document.createElement("p");
-  details.textContent = `${pkg.duration_days} days · $${(Number(pkg.price_minor) / 100).toFixed(2)} USD`;
+const top = document.createElement("div");
+top.className = "advertising-package-card-top";
 
-  const description = document.createElement("p");
-  description.textContent = pkg.description || "No description provided.";
+const heading = document.createElement("h4");
+heading.textContent = pkg.name;
 
-  const status = document.createElement("p");
-  const active = Number(pkg.is_active) === 1;
-  status.textContent = active ? "Status: Active" : "Status: Inactive";
+const active = Number(pkg.is_active) === 1;
+const status = document.createElement("span");
+status.className = active ? "advertising-package-status is-active" : "advertising-package-status is-inactive";
+status.textContent = active ? "Active" : "Inactive";
+top.append(heading, status);
 
-  const editButton = document.createElement("button");
-  editButton.type = "button";
-  editButton.textContent = "Edit";
-  editButton.addEventListener("click", () => editAdvertisingPackage(pkg));
+const details = document.createElement("p");
+details.className = "advertising-package-details";
+details.textContent = `$${(Number(pkg.price_minor) / 100).toFixed(2)} USD • ${pkg.duration_days} days`;
 
-  const toggleButton = document.createElement("button");
-  toggleButton.type = "button";
-  toggleButton.textContent = active ? "Deactivate" : "Activate";
-  toggleButton.disabled = false;
-  toggleButton.addEventListener("click", () => saveAdvertisingPackage(pkg, !active));
+const description = document.createElement("p");
+description.className = "advertising-package-description-text";
+description.textContent = pkg.description || "No description provided.";
 
-  card.append(heading, details, description, status, editButton, toggleButton);
-  advertisingPackageList.appendChild(card);
- });
+const actions = document.createElement("div");
+actions.className = "advertising-package-card-actions";
+
+const editButton = document.createElement("button");
+editButton.type = "button";
+editButton.textContent = "Edit";
+editButton.addEventListener("click", () => editAdvertisingPackage(pkg));
+
+const toggleButton = document.createElement("button");
+toggleButton.type = "button";
+toggleButton.textContent = active ? "Deactivate" : "Activate";
+toggleButton.addEventListener("click", () => saveAdvertisingPackage(pkg, !active));
+
+actions.append(editButton, toggleButton);
+card.append(top, details, description, actions);
+advertisingPackageList.appendChild(card);
+});
 }
 
 async function loadAdvertisingPackages() {
