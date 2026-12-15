@@ -1765,6 +1765,86 @@ if (path === "/api/company/advertising-media/upload" && request.method === "POST
 }
 
 
+if (path === "/api/admin/advertising-packages" && request.method === "GET") {
+ try {
+  const access = await requireAdmin(request, db);
+  if (!access.authorized) return access.response;
+
+  const result = await db.prepare(
+   "SELECT id, name, description, duration_days, price_minor, currency, is_active, created_at, updated_at FROM advertising_packages ORDER BY duration_days ASC, id ASC"
+  ).all();
+
+  return json({ok:true, packages:result.results || []});
+ } catch (error) {
+  console.error("Admin advertising package retrieval failed.", error);
+  return json({error:"Could not retrieve advertising packages."},500);
+ }
+}
+
+if (path === "/api/admin/advertising-packages" && request.method === "POST") {
+ try {
+  const access = await requireAdmin(request, db);
+  if (!access.authorized) return access.response;
+
+  const body = await request.json();
+  const id = Number(body.id || 0);
+  const name = String(body.name || "").trim();
+  const description = String(body.description || "").trim();
+  const durationDays = Number(body.durationDays);
+  const priceUsd = Number(body.priceUsd);
+  const isActive = body.isActive === true;
+
+  if (!name || name.length > 60) {
+   return json({error:"Package name is required and must be at most 60 characters."},400);
+  }
+  if (description.length > 500) {
+   return json({error:"Package description must be at most 500 characters."},400);
+  }
+  if (!Number.isSafeInteger(durationDays) || durationDays < 1 || durationDays > 365) {
+   return json({error:"Package duration must be between 1 and 365 days."},400);
+  }
+  if (!Number.isFinite(priceUsd) || priceUsd <= 0 || priceUsd > 1000000) {
+   return json({error:"Enter a valid package price in USD."},400);
+  }
+
+  const priceMinor = Math.round(priceUsd * 100);
+  if (!Number.isSafeInteger(priceMinor) || priceMinor <= 0) {
+   return json({error:"Invalid package price."},400);
+  }
+
+  const now = new Date().toISOString();
+
+  if (id > 0) {
+   const existing = await db.prepare(
+    "SELECT id FROM advertising_packages WHERE id = ?"
+   ).bind(id).first();
+
+   if (!existing) return json({error:"Advertising package not found."},404);
+
+   await db.prepare(
+    "UPDATE advertising_packages SET name = ?, description = ?, duration_days = ?, price_minor = ?, currency = 'USD', is_active = ?, updated_at = ? WHERE id = ?"
+   ).bind(name, description || null, durationDays, priceMinor, isActive ? 1 : 0, now, id).run();
+  } else {
+   await db.prepare(
+    "INSERT INTO advertising_packages (name, description, duration_days, price_minor, currency, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, 'USD', ?, ?, ?)"
+   ).bind(name, description || null, durationDays, priceMinor, isActive ? 1 : 0, now, now).run();
+  }
+
+  await logActivity(
+   db,
+   access.user.email,
+   access.user.email,
+   id > 0 ? "advertising_package_updated" : "advertising_package_created",
+   name + " (" + durationDays + " days)"
+  );
+
+  return json({ok:true, message:"Advertising package saved successfully."});
+ } catch (error) {
+  console.error("Admin advertising package save failed.", error);
+  return json({error:"Could not save advertising package."},500);
+ }
+}
+
 if (path === "/api/company/advertising-packages" && request.method === "GET") {
  try {
   const user = await getUser(request, db);

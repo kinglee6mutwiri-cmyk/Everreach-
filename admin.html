@@ -247,6 +247,67 @@ button,.button,.secondary,.danger{padding:6px 14px;font-size:13px;border-radius:
 </div>
 </section>
 
+<section class="card" id="advertisingManagementCenter">
+<h2>Advertising Management</h2>
+<p>Manage advertising packages, review advertisements and monitor advertising payments.</p>
+
+<div class="campaign-tabs" role="tablist" aria-label="Advertising management">
+<button type="button" class="campaign-tab active" data-advertising-tab="packages">Advertising Packages</button>
+<button type="button" class="campaign-tab" data-advertising-tab="review">Advertisement Review</button>
+<button type="button" class="campaign-tab" data-advertising-tab="payments">Advertising Payments</button>
+</div>
+
+<div id="advertisingPackagesPanel">
+<h3>Advertising Packages</h3>
+<p>Set package duration and price in USD. Only activated packages are available to companies.</p>
+
+<div id="adminAdvertisingPackages" aria-live="polite">
+Loading advertising packages...
+</div>
+
+<div class="card" id="advertisingPackageEditor">
+<h3 id="advertisingPackageEditorTitle">Create Advertising Package</h3>
+
+<form id="advertisingPackageForm">
+<input type="hidden" id="advertisingPackageId">
+
+<label for="advertisingPackageName">Package Name</label>
+<input id="advertisingPackageName" type="text" maxlength="60" placeholder="e.g. Starter" required>
+
+<label for="advertisingPackageDuration">Duration (days)</label>
+<input id="advertisingPackageDuration" type="number" min="1" max="365" placeholder="e.g. 7" required>
+
+<label for="advertisingPackagePrice">Price (USD)</label>
+<input id="advertisingPackagePrice" type="number" min="0.01" max="1000000" step="0.01" placeholder="Enter price in USD" required>
+
+<label for="advertisingPackageDescription">Description</label>
+<textarea id="advertisingPackageDescription" maxlength="500" rows="3" placeholder="Describe this package"></textarea>
+
+<label>
+<input id="advertisingPackageActive" type="checkbox">
+Activate this package
+</label>
+
+<div>
+<button type="submit" id="saveAdvertisingPackage">Save Package</button>
+<button type="button" id="resetAdvertisingPackage">Clear Form</button>
+</div>
+<p id="advertisingPackageMessage" role="status" aria-live="polite"></p>
+</form>
+</div>
+</div>
+
+<div id="advertisementReviewPanel" hidden>
+<h3>Advertisement Review</h3>
+<p id="adminAdvertisementReview">Advertisement submissions will appear here.</p>
+</div>
+
+<div id="advertisingPaymentsPanel" hidden>
+<h3>Advertising Payments</h3>
+<p id="adminAdvertisingPayments">Advertising payment records will appear here.</p>
+</div>
+</section>
+
 <section class="card">
 <h2>Company Approvals</h2>
 <p>Review applications and manage the verification status of registered companies.</p>
@@ -801,6 +862,197 @@ button.textContent="Test PayPal Connection";
 }
 
 document.getElementById("testPayPalConnection").addEventListener("click",testPayPalConnection);
+
+
+
+const advertisingPackagesPanel = document.getElementById("advertisingPackagesPanel");
+const advertisementReviewPanel = document.getElementById("advertisementReviewPanel");
+const advertisingPaymentsPanel = document.getElementById("advertisingPaymentsPanel");
+const advertisingPackageList = document.getElementById("adminAdvertisingPackages");
+const advertisingPackageForm = document.getElementById("advertisingPackageForm");
+const advertisingPackageMessage = document.getElementById("advertisingPackageMessage");
+
+let advertisingPackages = [];
+
+document.querySelectorAll("[data-advertising-tab]").forEach(button => {
+ button.addEventListener("click", () => {
+  const selected = button.dataset.advertisingTab;
+
+  document.querySelectorAll("[data-advertising-tab]").forEach(tab => {
+   tab.classList.toggle("active", tab === button);
+  });
+
+  advertisingPackagesPanel.hidden = selected !== "packages";
+  advertisementReviewPanel.hidden = selected !== "review";
+  advertisingPaymentsPanel.hidden = selected !== "payments";
+
+  if (selected === "packages") loadAdvertisingPackages();
+ });
+});
+
+function resetAdvertisingPackageForm() {
+ advertisingPackageForm.reset();
+ document.getElementById("advertisingPackageId").value = "";
+ document.getElementById("advertisingPackageEditorTitle").textContent = "Create Advertising Package";
+ document.getElementById("saveAdvertisingPackage").textContent = "Save Package";
+ advertisingPackageMessage.textContent = "";
+}
+
+function editAdvertisingPackage(pkg) {
+ document.getElementById("advertisingPackageId").value = pkg.id;
+ document.getElementById("advertisingPackageName").value = pkg.name || "";
+ document.getElementById("advertisingPackageDuration").value = pkg.duration_days;
+ document.getElementById("advertisingPackagePrice").value = (Number(pkg.price_minor) / 100).toFixed(2);
+ document.getElementById("advertisingPackageDescription").value = pkg.description || "";
+ document.getElementById("advertisingPackageActive").checked = Number(pkg.is_active) === 1;
+ document.getElementById("advertisingPackageEditorTitle").textContent = "Edit Advertising Package";
+ document.getElementById("saveAdvertisingPackage").textContent = "Update Package";
+ advertisingPackageMessage.textContent = "";
+ document.getElementById("advertisingPackageEditor").scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+function renderAdvertisingPackages() {
+ advertisingPackageList.replaceChildren();
+
+ if (!advertisingPackages.length) {
+  advertisingPackageList.textContent = "No advertising packages have been created yet.";
+  return;
+ }
+
+ advertisingPackages.forEach(pkg => {
+  const card = document.createElement("article");
+  card.className = "card";
+
+  const heading = document.createElement("h4");
+  heading.textContent = pkg.name;
+
+  const details = document.createElement("p");
+  details.textContent = `${pkg.duration_days} days · $${(Number(pkg.price_minor) / 100).toFixed(2)} USD`;
+
+  const description = document.createElement("p");
+  description.textContent = pkg.description || "No description provided.";
+
+  const status = document.createElement("p");
+  const active = Number(pkg.is_active) === 1;
+  status.textContent = active ? "Status: Active" : "Status: Inactive";
+
+  const editButton = document.createElement("button");
+  editButton.type = "button";
+  editButton.textContent = "Edit";
+  editButton.addEventListener("click", () => editAdvertisingPackage(pkg));
+
+  const toggleButton = document.createElement("button");
+  toggleButton.type = "button";
+  toggleButton.textContent = active ? "Deactivate" : "Activate";
+  toggleButton.disabled = false;
+  toggleButton.addEventListener("click", () => saveAdvertisingPackage(pkg, !active));
+
+  card.append(heading, details, description, status, editButton, toggleButton);
+  advertisingPackageList.appendChild(card);
+ });
+}
+
+async function loadAdvertisingPackages() {
+ advertisingPackageList.textContent = "Loading advertising packages...";
+
+ try {
+  const response = await fetch("/api/admin/advertising-packages", {
+   method:"GET",
+   credentials:"same-origin",
+   cache:"no-store"
+  });
+
+  const data = await response.json();
+
+  if (!response.ok || !data.ok) {
+   throw new Error(data.error || "Could not load advertising packages.");
+  }
+
+  advertisingPackages = Array.isArray(data.packages) ? data.packages : [];
+  renderAdvertisingPackages();
+ } catch (error) {
+  advertisingPackageList.textContent = error.message || "Could not load advertising packages.";
+ }
+}
+
+async function saveAdvertisingPackage(existingPackage = null, activeOverride = null) {
+ const id = existingPackage
+  ? existingPackage.id
+  : Number(document.getElementById("advertisingPackageId").value || 0);
+
+ const name = existingPackage
+  ? existingPackage.name
+  : document.getElementById("advertisingPackageName").value.trim();
+
+ const durationDays = existingPackage
+  ? Number(existingPackage.duration_days)
+  : Number(document.getElementById("advertisingPackageDuration").value);
+
+ const priceUsd = existingPackage
+  ? Number(existingPackage.price_minor) / 100
+  : Number(document.getElementById("advertisingPackagePrice").value);
+
+ const description = existingPackage
+  ? (existingPackage.description || "")
+  : document.getElementById("advertisingPackageDescription").value.trim();
+
+ const isActive = activeOverride !== null
+  ? activeOverride
+  : document.getElementById("advertisingPackageActive").checked;
+
+ const message = advertisingPackageMessage;
+
+ if (!name || !Number.isFinite(durationDays) || !Number.isFinite(priceUsd) || priceUsd <= 0) {
+  message.textContent = "Enter a package name, duration and valid USD price.";
+  return;
+ }
+
+ const saveButton = document.getElementById("saveAdvertisingPackage");
+ if (!existingPackage) saveButton.disabled = true;
+
+ if (existingPackage) message.textContent = "Updating package...";
+ else message.textContent = "Saving package...";
+
+ try {
+  const response = await fetch("/api/admin/advertising-packages", {
+   method:"POST",
+   credentials:"same-origin",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    id,
+    name,
+    durationDays,
+    priceUsd,
+    description,
+    isActive
+   })
+  });
+
+  const data = await response.json();
+
+  if (!response.ok || !data.ok) {
+   throw new Error(data.error || "Could not save package.");
+  }
+
+  message.textContent = data.message || "Package saved successfully.";
+
+  if (!existingPackage) resetAdvertisingPackageForm();
+  await loadAdvertisingPackages();
+ } catch (error) {
+  message.textContent = error.message || "Could not save package.";
+ } finally {
+  saveButton.disabled = false;
+ }
+}
+
+advertisingPackageForm.addEventListener("submit", event => {
+ event.preventDefault();
+ saveAdvertisingPackage();
+});
+
+document.getElementById("resetAdvertisingPackage").addEventListener("click", resetAdvertisingPackageForm);
+
+loadAdvertisingPackages();
 
 
 loadAdmin();
