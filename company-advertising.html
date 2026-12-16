@@ -59,7 +59,7 @@ body{font-family:Arial,Helvetica,sans-serif;background:#F3F5F9;color:#17243A;min
 .ad-form input::placeholder,.ad-form textarea::placeholder{color:#778397}
 .ad-form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .ad-form-row>div{min-width:0}
-.ad-upload-area{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:125px;border:1px dashed #596477;border-radius:12px;background:#111722;padding:16px;margin-bottom:18px;text-align:center;color:#E8EBF1;font-size:13px}
+.ad-upload-area{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:125px;border:1px dashed #596477;border-radius:12px;background:#111722;padding:16px;margin-bottom:18px;text-align:center;color:#E8EBF1;font-size:13px}
 .ad-upload-area input{max-width:100%;font-size:11px}
 .ad-upload-area small,.ad-form small{color:#98A4B6;font-size:10px;line-height:1.5}
 .ad-compliance{display:flex!important;align-items:flex-start;justify-content:flex-start!important;gap:9px!important;line-height:1.5;font-weight:500!important;margin:5px 0 20px!important}
@@ -74,7 +74,7 @@ body{font-family:Arial,Helvetica,sans-serif;background:#F3F5F9;color:#17243A;min
 .ad-preview-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;font-size:13px}
 .ad-preview-heading span{color:#AAB4C4;font-size:10px}
 .ad-preview-card{background:#F7F8FA;color:#17233A;border-radius:11px;overflow:hidden}
-.ad-preview-image{height:190px;background:#E4E8EF;display:flex;align-items:center;justify-content:center;color:#667085;font-size:12px;background-size:cover;background-position:center}
+.ad-preview-image{height:190px;background:#E4E8EF;display:flex;align-items:center;justify-content:center;color:#667085;font-size:12px;overflow:hidden}.ad-preview-image img{width:100%;height:100%;object-fit:cover}.ad-preview-image img[hidden]{display:none}
 .ad-preview-copy{padding:16px}
 .ad-preview-copy h3{font-size:17px;margin-bottom:8px;overflow-wrap:anywhere}
 .ad-preview-copy p{font-size:12px;line-height:1.5;color:#596579;min-height:35px;overflow-wrap:anywhere;margin-bottom:14px}
@@ -365,7 +365,7 @@ body{font-family:Arial,Helvetica,sans-serif;background:#F3F5F9;color:#17243A;min
           <span>Preview only</span>
         </div>
         <div class="ad-preview-card">
-          <div class="ad-preview-image" id="adPreviewImage">Your advertisement image</div>
+          <div class="ad-preview-image" id="adPreviewImage"><img id="adPreviewImageElement" alt="Advertisement preview" hidden><span id="adPreviewImagePlaceholder">Your advertisement image</span></div>
           <div class="ad-preview-copy">
             <h3 id="adPreviewTitle">Your advertisement title</h3>
             <p id="adPreviewDescription">Your advertisement description will appear here.</p>
@@ -424,6 +424,21 @@ EVERREACH TECHNOLOGIES · ONE WORLD. ENDLESS OPPORTUNITIES.<br><br>
   const submit = byId("submitAdForReview");
 
   let imageUrl = "";
+
+function setPreviewImage(src) {
+    const previewImage = byId("adPreviewImageElement");
+    const placeholder = byId("adPreviewImagePlaceholder");
+
+    if (src) {
+        previewImage.src = src;
+        previewImage.hidden = false;
+        placeholder.hidden = true;
+    } else {
+        previewImage.removeAttribute("src");
+        previewImage.hidden = true;
+        placeholder.hidden = false;
+    }
+}
 
   function updatePreview() {
     byId("adTitleCount").textContent = `${title.value.length}/60`;
@@ -512,8 +527,7 @@ uploadedFile = null;
 
     if (!file) {
       message.textContent = "";
-      byId("adPreviewImage").style.backgroundImage = "";
-      byId("adPreviewImage").textContent = "Your advertisement image";
+        setPreviewImage("");
       updateValidation();
       return;
     }
@@ -527,8 +541,7 @@ uploadedFile = null;
     } else {
       imageUrl = URL.createObjectURL(file);
       message.textContent = `${file.name} selected`;
-      byId("adPreviewImage").textContent = "";
-      byId("adPreviewImage").style.backgroundImage = `url("${imageUrl}")`;
+        setPreviewImage(imageUrl);
     }
     updateValidation();
   });
@@ -883,12 +896,10 @@ function editAdvertisement(ad) {
   image.value = "";
 
   if (uploadedImageUrl) {
-    byId("adPreviewImage").textContent = "";
-    byId("adPreviewImage").style.backgroundImage = `url("${uploadedImageUrl}")`;
+        setPreviewImage(uploadedImageUrl);
     byId("adImageMessage").textContent = "Previously uploaded image";
   } else {
-    byId("adPreviewImage").style.backgroundImage = "";
-    byId("adPreviewImage").textContent = "Your advertisement image";
+        setPreviewImage("");
     byId("adImageMessage").textContent = "";
   }
 
