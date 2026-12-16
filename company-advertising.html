@@ -612,8 +612,8 @@ form.addEventListener("submit", async event => {
 
   const packagesSection = byId("adPackagesSection");
   const packagesList = byId("adPackagesList");
-  const selectedText = byId("selectedPackage");
-  const proceedButton = byId("proceedToPayment");
+  const selectedText = byId("selectedAdPackage");
+  const proceedButton = byId("proceedAdPayment");
 
   selectedAdvertisingPackage = null;
   selectedText.textContent = "Selected Package: None";
@@ -898,6 +898,99 @@ function editAdvertisement(ad) {
 
 
 updatePreview();
+
+byId("proceedAdPayment").addEventListener("click", async () => {
+    const button = byId("proceedAdPayment");
+
+    if (!uploadedAdvertisementId || !selectedAdvertisingPackage) {
+        alert("Select an advertising package before proceeding.");
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Connecting to PayPal...";
+
+    try {
+        const response = await fetch("/api/company/advertisements/checkout", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                advertisementId: uploadedAdvertisementId,
+                packageId: selectedAdvertisingPackage.id
+            })
+        });
+
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok || !result.ok || !result.orderId) {
+            throw new Error(result.error || "Could not start advertising payment.");
+        }
+
+        if (result.approvalUrl) {
+            window.location.href = result.approvalUrl;
+            return;
+        }
+
+        if (result.approved) {
+            await captureAdvertisingPayment(uploadedAdvertisementId, result.orderId);
+            return;
+        }
+
+        throw new Error("PayPal did not provide an approval link.");
+    } catch (error) {
+        alert(error.message || "Advertising payment could not be started.");
+        button.disabled = false;
+        button.textContent = "Proceed to Pay";
+    }
+});
+
+async function captureAdvertisingPayment(advertisementId, orderId) {
+    const response = await fetch("/api/company/advertisements/capture", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({advertisementId, orderId})
+    });
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok || !result.ok) {
+        throw new Error(result.error || "PayPal payment verification failed.");
+    }
+
+    const url = new URL(window.location.href);
+    url.searchParams.delete("paypal");
+    url.searchParams.delete("advertisement_id");
+    url.searchParams.delete("token");
+    url.searchParams.delete("PayerID");
+    window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+
+    byId("adPackagesSection").hidden = true;
+    alert(result.message || "Payment verified. Your advertisement is waiting for Admin Approval.");
+}
+
+const advertisingReturn = new URLSearchParams(window.location.search);
+
+if (advertisingReturn.get("paypal") === "return") {
+    const returnAdvertisementId = Number(advertisingReturn.get("advertisement_id"));
+    const returnOrderId = advertisingReturn.get("token");
+
+    if (Number.isSafeInteger(returnAdvertisementId) && returnAdvertisementId > 0 && returnOrderId) {
+        captureAdvertisingPayment(returnAdvertisementId, returnOrderId).catch(error => {
+            alert(error.message || "Could not verify the PayPal payment. Please try again.");
+        });
+    } else {
+        alert("The PayPal return is missing its payment reference.");
+    }
+} else if (advertisingReturn.get("paypal") === "cancel") {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("paypal");
+    url.searchParams.delete("advertisement_id");
+    window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+    alert("PayPal checkout was cancelled. No payment was confirmed.");
+}
+
 })();
 </script>
 

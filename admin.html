@@ -463,12 +463,12 @@ Loading advertising packages...
 
 <div id="advertisementReviewPanel" hidden>
 <h3>Advertisement Review</h3>
-<p id="adminAdvertisementReview">Advertisement submissions will appear here.</p>
+<div id="adminAdvertisementReview" aria-live="polite">Advertisement submissions will appear here.</div>
 </div>
 
 <div id="advertisingPaymentsPanel" hidden>
 <h3>Advertising Payments</h3>
-<p id="adminAdvertisingPayments">Advertising payment records will appear here.</p>
+<div id="adminAdvertisingPayments" aria-live="polite">Advertising payment records will appear here.</div>
 </div>
 </section>
 
@@ -1051,6 +1051,8 @@ document.querySelectorAll("[data-advertising-tab]").forEach(button => {
   advertisingPaymentsPanel.hidden = selected !== "payments";
 
   if (selected === "packages") loadAdvertisingPackages();
+if (selected === "review") loadAdvertisementReviews();
+if (selected === "payments") loadAdvertisingPayments();
  });
 });
 
@@ -1129,6 +1131,214 @@ actions.append(editButton, toggleButton);
 card.append(top, details, description, actions);
 advertisingPackageList.appendChild(card);
 });
+}
+
+
+function formatAdvertisingDate(value) {
+    if (!value) return "Not recorded";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+}
+
+async function loadAdvertisementReviews() {
+    const container = document.getElementById("adminAdvertisementReview");
+    container.textContent = "Loading advertisement submissions...";
+
+    try {
+        const response = await fetch("/api/admin/advertisements/review", {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+        const data = await response.json();
+
+        if (!response.ok || !data.ok) {
+            throw new Error(data.error || "Could not load advertisement submissions.");
+        }
+
+        const advertisements = Array.isArray(data.advertisements) ? data.advertisements : [];
+        container.replaceChildren();
+
+        if (!advertisements.length) {
+            container.textContent = "There are no advertisements waiting for review.";
+            return;
+        }
+
+        advertisements.forEach(ad => {
+            const card = document.createElement("article");
+            card.className = "card advertising-package-card";
+
+            const heading = document.createElement("h4");
+            heading.textContent = ad.title || "Untitled advertisement";
+
+            const company = document.createElement("p");
+            company.textContent = "Company: " +
+                (ad.display_name || ad.legal_name || "Unknown company") +
+                (ad.owner_email ? " (" + ad.owner_email + ")" : "");
+
+            const details = document.createElement("p");
+            details.textContent =
+                "Category: " + (ad.category || "Not specified") +
+                " | Location: " + (ad.target_location || "All Locations") +
+                " | Package: " + (ad.package_name || "Unknown") +
+                " (" + (ad.duration_days || "?") + " days)";
+
+            const description = document.createElement("p");
+            description.textContent = ad.description || "No description provided.";
+
+            const payment = document.createElement("p");
+            payment.textContent = "Verified payment: " +
+                (Number(ad.amount_minor || 0) / 100).toFixed(2) +
+                " " + (ad.currency || "USD");
+
+            const cta = document.createElement("p");
+            cta.textContent = "Call to action: " + (ad.cta_label || "Not specified");
+
+            const submitted = document.createElement("p");
+            submitted.textContent = "Submitted: " + formatAdvertisingDate(ad.submitted_at);
+
+            card.append(heading);
+
+            if (ad.image_url) {
+                const image = document.createElement("img");
+                image.src = ad.image_url;
+                image.alt = "Advertisement image";
+                image.loading = "lazy";
+                image.style.maxWidth = "220px";
+                image.style.maxHeight = "160px";
+                image.style.objectFit = "contain";
+                card.append(image);
+            }
+
+            card.append(company, details, description, payment, cta, submitted);
+
+            const actions = document.createElement("div");
+            actions.className = "advertising-package-card-actions";
+
+            const approve = document.createElement("button");
+            approve.type = "button";
+            approve.textContent = "Approve";
+            approve.addEventListener("click", () => reviewAdvertisement(ad.id, "approve"));
+
+            const reject = document.createElement("button");
+            reject.type = "button";
+            reject.textContent = "Reject";
+            reject.addEventListener("click", () => reviewAdvertisement(ad.id, "reject"));
+
+            actions.append(approve, reject);
+            card.append(actions);
+            container.append(card);
+        });
+    } catch (error) {
+        container.textContent = error.message || "Could not load advertisement submissions.";
+    }
+}
+
+async function reviewAdvertisement(advertisementId, decision) {
+    let rejectionReason = "";
+
+    if (decision === "approve") {
+        if (!window.confirm("Approve this advertisement? Its paid advertising period will begin.")) return;
+    } else {
+        rejectionReason = window.prompt("Enter a reason for rejecting this advertisement:");
+        if (rejectionReason === null) return;
+        rejectionReason = rejectionReason.trim();
+
+        if (!rejectionReason) {
+            window.alert("A rejection reason is required.");
+            return;
+        }
+    }
+
+    try {
+        const response = await fetch("/api/admin/advertisements/review", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                advertisementId: Number(advertisementId),
+                decision,
+                rejectionReason
+            })
+        });
+        const data = await response.json();
+
+        if (!response.ok || !data.ok) {
+            throw new Error(data.error || "Could not update advertisement review.");
+        }
+
+        window.alert(data.message || "Advertisement review updated.");
+        await loadAdvertisementReviews();
+        await loadAdvertisingPayments();
+    } catch (error) {
+        window.alert(error.message || "Could not update advertisement review.");
+    }
+}
+
+async function loadAdvertisingPayments() {
+    const container = document.getElementById("adminAdvertisingPayments");
+    container.textContent = "Loading advertising payments...";
+
+    try {
+        const response = await fetch("/api/admin/advertising-payments", {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store"
+        });
+        const data = await response.json();
+
+        if (!response.ok || !data.ok) {
+            throw new Error(data.error || "Could not load advertising payments.");
+        }
+
+        const payments = Array.isArray(data.payments) ? data.payments : [];
+        container.replaceChildren();
+
+        if (!payments.length) {
+            container.textContent = "No advertising payment records are available.";
+            return;
+        }
+
+        payments.forEach(payment => {
+            const card = document.createElement("article");
+            card.className = "card advertising-package-card";
+
+            const heading = document.createElement("h4");
+            heading.textContent = payment.title || "Advertisement payment";
+
+            const company = document.createElement("p");
+            company.textContent = "Company: " +
+                (payment.display_name || payment.legal_name || "Unknown company") +
+                (payment.owner_email ? " (" + payment.owner_email + ")" : "");
+
+            const packageDetails = document.createElement("p");
+            packageDetails.textContent = "Package: " +
+                (payment.package_name || "Unknown") +
+                " (" + (payment.duration_days || "?") + " days)";
+
+            const amount = document.createElement("p");
+            amount.textContent = "Amount: " +
+                (Number(payment.amount_minor || 0) / 100).toFixed(2) +
+                " " + (payment.currency || "USD");
+
+            const status = document.createElement("p");
+            status.textContent = "Payment status: " + (payment.status || "Unknown");
+
+            const provider = document.createElement("p");
+            provider.textContent = "Provider: " + (payment.provider || "Unknown");
+
+            const created = document.createElement("p");
+            created.textContent = "Created: " + formatAdvertisingDate(payment.created_at);
+
+            const captured = document.createElement("p");
+            captured.textContent = "Captured: " + formatAdvertisingDate(payment.captured_at);
+
+            card.append(heading, company, packageDetails, amount, status, provider, created, captured);
+            container.append(card);
+        });
+    } catch (error) {
+        container.textContent = error.message || "Could not load advertising payments.";
+    }
 }
 
 async function loadAdvertisingPackages() {
