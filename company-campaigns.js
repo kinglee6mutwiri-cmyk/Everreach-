@@ -402,17 +402,20 @@ function renderCampaigns(campaigns) {
         closeModal();
 
         try {
-          const checkout = await campaignRequest("/api/company/campaigns/checkout", {
+          const launch = await campaignRequest("/api/company/campaigns/launch", {
             method: "POST",
-            body: JSON.stringify({ campaignId: campaign.id })
+            body: JSON.stringify({
+              campaignId: campaign.id,
+              launchSavedDraft: true
+            })
           });
 
-          if (checkout.approved === true && checkout.orderId) {
+          if (launch.approved === true && launch.orderId) {
             const result = await campaignRequest("/api/company/campaigns/capture", {
               method: "POST",
               body: JSON.stringify({
                 campaignId: campaign.id,
-                orderId: checkout.orderId
+                orderId: launch.orderId
               })
             });
             showMessage(result.message || "Your 10% service-fee payment has been verified. Waiting for Admin Approval.");
@@ -420,11 +423,11 @@ function renderCampaigns(campaigns) {
             return;
           }
 
-          if (!checkout.approvalUrl || !checkout.approvalUrl.startsWith("https://")) {
-            throw new Error("The payment process could not be started. Please try again.");
+          if (!launch.approvalUrl || !launch.approvalUrl.startsWith("https://")) {
+            throw new Error(launch.error || "PayPal checkout could not be started. Your campaign remains a draft.");
           }
 
-          window.location.assign(checkout.approvalUrl);
+          window.location.assign(launch.approvalUrl);
         } catch (error) {
           showMessage(error.message || "Could not start checkout.", true);
           await loadCampaigns();
@@ -718,7 +721,7 @@ form.addEventListener("submit", async event => {
   try {
     const editingId = editingCampaignId;
     const result = await campaignRequest(
-      editingId ? "/api/company/campaigns/update" : "/api/company/campaigns",
+      editingId ? "/api/company/campaigns/draft/update" : "/api/company/campaigns/draft",
       {
         method: "POST",
         body: JSON.stringify(editingId ? { ...payload, campaignId: editingId } : payload)
@@ -764,77 +767,64 @@ launchButton.addEventListener("click", async () => {
     totalBudget: document.getElementById("campaignTotalBudget").value,
     startsAt: document.getElementById("campaignStartsAt").value,
     endsAt: document.getElementById("campaignEndsAt").value,
-  theme: {
-            fontFamily: document.getElementById("campaignHeadingFont").value,
-            headingFont: document.getElementById("campaignHeadingFont").value,
-            bodyFont: document.getElementById("campaignBodyFont").value,
-            headingSize: document.getElementById("campaignHeadingSize").value,
-            bodySize: document.getElementById("campaignBodySize").value,
-            headingWeight: document.getElementById("campaignHeadingWeight").value,
-            textAlignment: document.getElementById("campaignTextAlignment").value,
-            lineSpacing: document.getElementById("campaignLineSpacing").value,
-            accentColor: document.getElementById("campaignAccentColor").value,
-            bgColor: document.getElementById("campaignBgColor").value,
-            textColor: document.getElementById("campaignTextColor").value,
-            logoUrl: document.getElementById("campaignLogoUrl").value || null,
-            bannerUrl: document.getElementById("campaignBannerUrl").value || null
-  },
-  questions: collectCampaignQuestions()
+    theme: {
+      fontFamily: document.getElementById("campaignHeadingFont").value,
+      headingFont: document.getElementById("campaignHeadingFont").value,
+      bodyFont: document.getElementById("campaignBodyFont").value,
+      headingSize: document.getElementById("campaignHeadingSize").value,
+      bodySize: document.getElementById("campaignBodySize").value,
+      headingWeight: document.getElementById("campaignHeadingWeight").value,
+      textAlignment: document.getElementById("campaignTextAlignment").value,
+      lineSpacing: document.getElementById("campaignLineSpacing").value,
+      accentColor: document.getElementById("campaignAccentColor").value,
+      bgColor: document.getElementById("campaignBgColor").value,
+      textColor: document.getElementById("campaignTextColor").value,
+      logoUrl: document.getElementById("campaignLogoUrl").value || null,
+      bannerUrl: document.getElementById("campaignBannerUrl").value || null
+    },
+    questions: collectCampaignQuestions()
   };
 
+  const editingId = editingCampaignId;
+  if (editingId) {
+    payload.campaignId = editingId;
+  }
+
   try {
-    const editingId = editingCampaignId;
+    const launch = await campaignRequest("/api/company/campaigns/launch", {
+      method: "POST",
+      body: JSON.stringify(payload)
+    });
 
-    const saved = await campaignRequest(
-      editingId ? "/api/company/campaigns/update" : "/api/company/campaigns",
-      {
-        method: "POST",
-        body: JSON.stringify(
-          editingId ? { ...payload, campaignId: editingId } : payload
-        )
-      }
-    );
-
-    const campaignId = saved.campaign && saved.campaign.id;
+    const campaignId = launch.campaignId;
+    const orderId = launch.orderId;
 
     if (!Number.isSafeInteger(campaignId) || campaignId <= 0) {
-      throw new Error("Campaign was saved, but its ID could not be confirmed. Refresh your campaigns.");
+      throw new Error("The launch request returned no valid campaign ID. Refresh your campaigns before retrying.");
     }
 
     editingCampaignId = null;
-    displayVerifiedUsd(saved.campaign);
 
-    showMessage(
-      "Verified service fee: " +
-      formatMoney(saved.campaign.platform_fee_usd_minor, "USD") +
-      ". Preparing EVERREACH service-fee payment..."
-    );
+    if (launch.approved === true && orderId) {
+      const result = await campaignRequest("/api/company/campaigns/capture", {
+        method: "POST",
+        body: JSON.stringify({ campaignId, orderId })
+      });
 
-    const checkout = await campaignRequest("/api/company/campaigns/checkout", {
-      method: "POST",
-      body: JSON.stringify({ campaignId })
-    });
-
-    if (checkout.approved === true && checkout.orderId) {
-const result = await campaignRequest("/api/company/campaigns/capture", {
-method: "POST",
-body: JSON.stringify({ campaignId, orderId: checkout.orderId })
-});
-showMessage(result.message || "Your 10% service-fee payment has been verified. Waiting for Admin Approval.");
-await loadCampaigns();
+      showMessage(result.message || "Your 10% service-fee payment has been verified. Waiting for Admin Approval.");
+      await loadCampaigns();
       closeCampaignFormModal();
-launchButton.disabled = false;
-launchButton.textContent = "Launch Live Campaign";
-return;
-}
-
-if (!checkout.approvalUrl || !checkout.approvalUrl.startsWith("https://")) {
-      throw new Error("The payment process could not be started. Please try again. Your campaign remains a draft.");
+      return;
     }
 
-    window.location.assign(checkout.approvalUrl);
+    if (!launch.approvalUrl || !launch.approvalUrl.startsWith("https://")) {
+      throw new Error(launch.error || "PayPal checkout could not be started. Your campaign remains a draft.");
+    }
+
+    showMessage("Campaign saved. Redirecting to secure PayPal checkout...");
+    window.location.assign(launch.approvalUrl);
   } catch (error) {
-    showMessage(error.message || "Could not start checkout.", true);
+    showMessage(error.message || "Could not launch the campaign.", true);
     launchButton.disabled = false;
     launchButton.textContent = "Launch Live Campaign";
     await loadCampaigns();

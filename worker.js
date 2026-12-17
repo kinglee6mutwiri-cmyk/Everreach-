@@ -1787,7 +1787,7 @@ if (path === "/api/company/campaign-performance-details" && request.method === "
     return json({error: "Could not retrieve campaign performance details."}, 500);
   }
 }
-if (path === "/api/company/campaigns" && request.method === "POST") {
+if (path === "/api/company/campaigns/draft" && request.method === "POST") {
 try {
 const user = await getUser(request, db);
 
@@ -1822,14 +1822,14 @@ const title = String(body.title || "").trim();
 const description = String(body.description || "").trim();
 const instructions = String(body.instructions || "").trim();
 const targetUrl = String(body.targetUrl || "").trim();
-const currency = String(body.currency || "").trim().toUpperCase();
+const currency = String(body.currency || "USD").trim().toUpperCase();
 const maxCompletions = Number(body.maxCompletions);
 
-if (!/^[A-Z]{3}$/.test(currency) || !getCurrency(currency)) {
-  return json({error:"Select a supported campaign currency."},400);
+if (currency !== "USD") {
+  return json({error:"EVERREACH campaigns must use USD."},400);
 }
 
-const rewardMinor = parseMoneyToMinorUnits(body.rewardPerCompletion, currency);
+const rewardMinor = parseMoneyToMinorUnits(body.rewardPerCompletion, "USD");
 
 if (!title || title.length > 120) {
 return json({error:"Campaign title is required and must not exceed 120 characters."},400);
@@ -1908,33 +1908,11 @@ questions = validateCampaignQuestions(body.questions || [], env.CLOUDINARY_CLOUD
 return json({error:validationError.message},400);
 }
 
-let fx;
-try {
-    fx = await getUsdExchangeRate(currency);
-} catch (fxError) {
-    console.error("Campaign exchange-rate lookup failed:", fxError);
-    return json({
-        error: "Unable to obtain a verified USD exchange rate for this currency. Please try again later or choose another currency."
-    }, 503);
-}
-
-let totalBudgetUsdMinor;
-let rewardUsdMinor;
+const totalBudgetUsdMinor = totalBudgetMinor;
+const rewardUsdMinor = rewardMinor;
 let platformFeeUsdMinor;
 
 try {
-    totalBudgetUsdMinor = convertToUsdMinorUnits(
-        totalBudgetMinor,
-        currency,
-        fx.rate
-    );
-
-    rewardUsdMinor = convertToUsdMinorUnits(
-        rewardMinor,
-        currency,
-        fx.rate
-    );
-
     const fee = (
         BigInt(totalBudgetUsdMinor) * 10n + 50n
     ) / 100n;
@@ -1969,10 +1947,10 @@ const result = await db.prepare(
     totalBudgetUsdMinor,
     rewardUsdMinor,
     platformFeeUsdMinor,
-    fx.rate,
-    fx.provider,
-    fx.retrievedAt,
-    fx.rateDate,
+    "1",
+    "identity",
+    now,
+    now.slice(0, 10),
  JSON.stringify(theme),
  JSON.stringify(questions),
     startsAt,
@@ -2008,7 +1986,7 @@ return json({error:"Could not save the campaign."},500);
 
 
 
-if (path === "/api/company/campaigns/update" && request.method === "POST") {
+if (path === "/api/company/campaigns/draft/update" && request.method === "POST") {
   try {
     const user = await getUser(request, db);
 
@@ -2059,14 +2037,14 @@ if (path === "/api/company/campaigns/update" && request.method === "POST") {
     const description = String(body.description || "").trim();
     const instructions = String(body.instructions || "").trim();
     const targetUrl = String(body.targetUrl || "").trim();
-    const currency = String(body.currency || "").trim().toUpperCase();
+    const currency = String(body.currency || "USD").trim().toUpperCase();
     const maxCompletions = Number(body.maxCompletions);
 
-    if (!/^[A-Z]{3}$/.test(currency) || !getCurrency(currency)) {
-      return json({ error: "Select a supported campaign currency." }, 400);
+    if (currency !== "USD") {
+      return json({error:"EVERREACH campaigns must use USD."},400);
     }
 
-    const rewardMinor = parseMoneyToMinorUnits(body.rewardPerCompletion, currency);
+    const rewardMinor = parseMoneyToMinorUnits(body.rewardPerCompletion, "USD");
 
     if (!title || title.length > 120) {
       return json({ error: "Campaign title is required and must not exceed 120 characters." }, 400);
@@ -2137,24 +2115,11 @@ if (path === "/api/company/campaigns/update" && request.method === "POST") {
       return json({ error: "The campaign end date must be after its start date." }, 400);
     }
 
-    let fx;
-    try {
-      fx = await getUsdExchangeRate(currency);
-    } catch (fxError) {
-      console.error("Campaign update exchange-rate lookup failed:", fxError);
-      return json({
-        error: "Unable to obtain a verified USD exchange rate. Please try again later."
-      }, 503);
-    }
-
-    let totalBudgetUsdMinor;
-    let rewardUsdMinor;
+    const totalBudgetUsdMinor = totalBudgetMinor;
+    const rewardUsdMinor = rewardMinor;
     let platformFeeUsdMinor;
 
     try {
-      totalBudgetUsdMinor = convertToUsdMinorUnits(totalBudgetMinor, currency, fx.rate);
-      rewardUsdMinor = convertToUsdMinorUnits(rewardMinor, currency, fx.rate);
-
       const fee = (BigInt(totalBudgetUsdMinor) * 10n + 50n) / 100n;
 
       if (fee > BigInt(Number.MAX_SAFE_INTEGER)) {
@@ -2204,10 +2169,10 @@ if (path === "/api/company/campaigns/update" && request.method === "POST") {
       totalBudgetUsdMinor,
       rewardUsdMinor,
       platformFeeUsdMinor,
-      fx.rate,
-      fx.provider,
-      fx.retrievedAt,
-      fx.rateDate,
+      "1",
+      "identity",
+      now,
+      now.slice(0, 10),
     themeJson,
     questionsJson,
       startsAt,
@@ -2296,6 +2261,354 @@ if (path === "/api/company/campaigns/delete" && request.method === "POST") {
   } catch (error) {
     console.error("Company campaign deletion failed:", error);
     return json({ error: "Could not delete the campaign draft." }, 500);
+  }
+}
+
+
+if (path === "/api/company/campaigns/launch" && request.method === "POST") {
+  try {
+    const user = await getUser(request, db);
+
+    if (!user || user.role !== "company") {
+      return json({error:"Company account access required."},403);
+    }
+
+    const company = await db.prepare(
+      "SELECT id, verification_status FROM companies WHERE owner_email = ?"
+    ).bind(user.email).first();
+
+    if (!company || company.verification_status !== "approved") {
+      return json({error:"An approved company account is required."},403);
+    }
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({error:"Invalid request body."},400);
+    }
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return json({error:"Invalid campaign details."},400);
+    }
+
+    const suppliedId = body.campaignId;
+    let campaignId = null;
+
+    if (suppliedId !== undefined && suppliedId !== null && suppliedId !== "") {
+      campaignId = Number(suppliedId);
+      if (!Number.isSafeInteger(campaignId) || campaignId <= 0) {
+        return json({error:"Invalid campaign ID."},400);
+      }
+    }
+
+    let existing = null;
+    if (campaignId !== null) {
+      existing = await db.prepare(
+        "SELECT * FROM campaigns WHERE id = ? AND company_id = ?"
+      ).bind(campaignId, company.id).first();
+
+      if (!existing || existing.status !== "draft") {
+        return json({error:"Only your saved draft campaigns can be launched."},404);
+      }
+
+      if (body.launchSavedDraft === true) {
+        const parseSavedJson = (value, fallback) => {
+          try {
+            return value ? JSON.parse(value) : fallback;
+          } catch {
+            return fallback;
+          }
+        };
+
+        body.title = existing.title;
+        body.description = existing.description;
+        body.instructions = existing.instructions;
+        body.targetUrl = existing.target_url || "";
+        body.currency = "USD";
+        body.rewardPerCompletion = (Number(existing.reward_per_completion_minor) / 100).toFixed(2);
+        body.totalBudget = (Number(existing.total_budget_minor) / 100).toFixed(2);
+        body.maxCompletions = existing.max_completions;
+        body.startsAt = existing.starts_at;
+        body.endsAt = existing.ends_at;
+        body.theme = parseSavedJson(existing.theme_json, {});
+        body.questions = parseSavedJson(existing.questions_json, []);
+      }
+    }
+
+    const title = String(body.title || "").trim();
+    const description = String(body.description || "").trim();
+    const instructions = String(body.instructions || "").trim();
+    const targetUrl = String(body.targetUrl || "").trim();
+    const currency = String(body.currency || "USD").trim().toUpperCase();
+    const maxCompletions = Number(body.maxCompletions);
+
+    if (currency !== "USD") {
+      return json({error:"EVERREACH campaigns must use USD."},400);
+    }
+
+    const rewardMinor = parseMoneyToMinorUnits(body.rewardPerCompletion, "USD");
+
+    if (!title || title.length > 120) {
+      return json({error:"Campaign title is required and must not exceed 120 characters."},400);
+    }
+    if (!description || description.length > 5000) {
+      return json({error:"Campaign description is required and must not exceed 5000 characters."},400);
+    }
+    if (!instructions || instructions.length > 5000) {
+      return json({error:"Campaign instructions are required and must not exceed 5000 characters."},400);
+    }
+    if (rewardMinor === null) {
+      return json({error:"Enter a valid positive reward amount."},400);
+    }
+    if (!Number.isSafeInteger(maxCompletions) || maxCompletions < 1 || maxCompletions > 1000000) {
+      return json({error:"Maximum completions must be between 1 and 1,000,000."},400);
+    }
+
+    const totalBudgetMinor = parseMoneyToMinorUnits(body.totalBudget, "USD");
+    if (totalBudgetMinor === null || totalBudgetMinor <= 0 || !Number.isSafeInteger(totalBudgetMinor)) {
+      return json({error:"Enter a valid required total campaign budget."},400);
+    }
+
+    const minimumRequiredBudget = rewardMinor * maxCompletions;
+    if (!Number.isSafeInteger(minimumRequiredBudget) || totalBudgetMinor < minimumRequiredBudget) {
+      return json({error:"The total campaign budget must cover rewards for all maximum completions."},400);
+    }
+
+    if (targetUrl.length > 2048) {
+      return json({error:"The target URL is too long."},400);
+    }
+    if (targetUrl) {
+      try {
+        const parsedUrl = new URL(targetUrl);
+        if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") {
+          return json({error:"The target URL must use HTTP or HTTPS."},400);
+        }
+      } catch {
+        return json({error:"Enter a valid target URL."},400);
+      }
+    }
+
+    const normalizeDate = value => {
+      if (value === undefined || value === null || value === "") return null;
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return undefined;
+      return date.toISOString();
+    };
+
+    const startsAt = normalizeDate(body.startsAt);
+    const endsAt = normalizeDate(body.endsAt);
+
+    if (startsAt === undefined || endsAt === undefined) {
+      return json({error:"Enter valid campaign start and end dates."},400);
+    }
+    if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) {
+      return json({error:"The campaign end date must be after its start date."},400);
+    }
+
+    let theme;
+    let questions;
+    try {
+      theme = validateCampaignTheme(body.theme || {}, env.CLOUDINARY_CLOUD_NAME);
+      questions = validateCampaignQuestions(body.questions || [], env.CLOUDINARY_CLOUD_NAME);
+    } catch (validationError) {
+      return json({error:validationError.message},400);
+    }
+
+    const totalBudgetUsdMinor = totalBudgetMinor;
+    const rewardUsdMinor = rewardMinor;
+    let platformFeeUsdMinor;
+
+    try {
+      const fee = (BigInt(totalBudgetUsdMinor) * 10n + 50n) / 100n;
+      if (fee > BigInt(Number.MAX_SAFE_INTEGER)) {
+        throw new Error("Platform fee is outside the supported range.");
+      }
+      platformFeeUsdMinor = Number(fee);
+    } catch (feeError) {
+      console.error("Campaign launch fee calculation failed.",feeError);
+      return json({error:"The campaign service fee could not be calculated safely."},400);
+    }
+
+    let payment = null;
+    if (campaignId !== null) {
+      payment = await db.prepare(
+        "SELECT id, status, paypal_order_id, idempotency_key, amount_usd_minor FROM campaign_fee_payments WHERE campaign_id = ? AND company_id = ?"
+      ).bind(campaignId,company.id).first();
+
+      if (payment && payment.status === "captured") {
+        return json({error:"This campaign's service fee has already been paid."},409);
+      }
+      if (payment && payment.status !== "order_created" && payment.status !== "failed") {
+        return json({error:"This campaign payment cannot be restarted. Contact support."},409);
+      }
+      if (payment && payment.status === "order_created" &&
+          Number(payment.amount_usd_minor) !== platformFeeUsdMinor) {
+        return json({error:"An existing PayPal order has a different service fee. Resume or resolve that payment before changing this draft."},409);
+      }
+    }
+
+    const now = new Date().toISOString();
+
+    if (campaignId === null) {
+      const result = await db.prepare(
+        "INSERT INTO campaigns (company_id, created_by, title, description, instructions, target_url, currency, total_budget_minor, reward_per_completion_minor, max_completions, total_budget_usd_minor, reward_per_completion_usd_minor, platform_fee_usd_minor, fx_rate_to_usd, fx_provider, fx_rate_timestamp, fx_rate_date, theme_json, questions_json, status, starts_at, ends_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?)"
+      ).bind(
+        company.id,user.email,title,description,instructions,targetUrl || null,
+        "USD",totalBudgetMinor,rewardMinor,maxCompletions,totalBudgetUsdMinor,
+        rewardUsdMinor,platformFeeUsdMinor,"1","identity",now,now.slice(0,10),
+        JSON.stringify(theme),JSON.stringify(questions),startsAt,endsAt,now,now
+      ).run();
+
+      campaignId = result.meta && result.meta.last_row_id;
+      if (!Number.isSafeInteger(campaignId) || campaignId <= 0) {
+        return json({error:"Campaign was saved but its ID could not be confirmed. Refresh your campaign list before retrying."},500);
+      }
+    } else {
+      const updated = await db.prepare(
+        "UPDATE campaigns SET title = ?, description = ?, instructions = ?, target_url = ?, currency = ?, total_budget_minor = ?, reward_per_completion_minor = ?, max_completions = ?, total_budget_usd_minor = ?, reward_per_completion_usd_minor = ?, platform_fee_usd_minor = ?, fx_rate_to_usd = ?, fx_provider = ?, fx_rate_timestamp = ?, fx_rate_date = ?, theme_json = ?, questions_json = ?, starts_at = ?, ends_at = ?, updated_at = ? WHERE id = ? AND company_id = ? AND status = 'draft'"
+      ).bind(
+        title,description,instructions,targetUrl || null,"USD",totalBudgetMinor,
+        rewardMinor,maxCompletions,totalBudgetUsdMinor,rewardUsdMinor,
+        platformFeeUsdMinor,"1","identity",now,now.slice(0,10),
+        JSON.stringify(theme),JSON.stringify(questions),startsAt,endsAt,now,
+        campaignId,company.id
+      ).run();
+
+      if (!updated.meta || updated.meta.changes !== 1) {
+        return json({error:"The draft could not be saved for launch. Refresh and try again."},409);
+      }
+    }
+
+    const amount = (platformFeeUsdMinor / 100).toFixed(2);
+    const idempotencyKey = payment && payment.status === "order_created"
+      ? payment.idempotency_key
+      : "everreach-campaign-" + campaignId + "-" + crypto.randomUUID();
+
+    if (!idempotencyKey) {
+      return json({error:"Could not create a secure payment reference. Your campaign remains saved as a draft."},500);
+    }
+
+    if (payment && payment.status === "order_created" && payment.paypal_order_id) {
+      const paypal = await getPayPalAccessToken(env);
+      const existingResponse = await fetch(
+        paypal.base + "/v2/checkout/orders/" + encodeURIComponent(payment.paypal_order_id),
+        {headers:{
+          "Authorization":"Bearer " + paypal.accessToken,
+          "Content-Type":"application/json"
+        }}
+      );
+      const existingOrder = await existingResponse.json();
+
+      if (!existingResponse.ok || existingOrder.id !== payment.paypal_order_id) {
+        return json({error:"The existing PayPal order could not be safely verified. Contact EVERREACH support."},502);
+      }
+
+      const existingAmount = existingOrder.purchase_units &&
+        existingOrder.purchase_units[0] &&
+        existingOrder.purchase_units[0].amount;
+
+      if (!existingAmount || existingAmount.currency_code !== "USD" || existingAmount.value !== amount) {
+        return json({error:"The existing PayPal order amount could not be verified. Contact support."},502);
+      }
+
+      const approval = (existingOrder.links || []).find(
+        link => link.rel === "approve" || link.rel === "payer-action"
+      );
+
+      if (approval && approval.href) {
+        return json({ok:true,approvalUrl:approval.href,orderId:existingOrder.id,campaignId});
+      }
+      if (existingOrder.status === "APPROVED") {
+        return json({ok:true,approved:true,orderId:existingOrder.id,campaignId});
+      }
+      return json({error:"The existing PayPal order could not be safely resumed. Contact support."},502);
+    }
+
+    if (!payment) {
+      await db.prepare(
+        "INSERT INTO campaign_fee_payments (campaign_id, company_id, provider, currency, amount_usd_minor, status, idempotency_key, created_at, updated_at) VALUES (?, ?, 'paypal', 'USD', ?, 'order_created', ?, ?, ?)"
+      ).bind(campaignId,company.id,platformFeeUsdMinor,idempotencyKey,now,now).run();
+    } else {
+      await db.prepare(
+        "UPDATE campaign_fee_payments SET amount_usd_minor = ?, status = 'order_created', paypal_order_id = NULL, paypal_capture_id = NULL, idempotency_key = ?, updated_at = ? WHERE campaign_id = ? AND company_id = ? AND status = 'failed'"
+      ).bind(platformFeeUsdMinor,idempotencyKey,now,campaignId,company.id).run();
+    }
+
+    try {
+      const paypal = await getPayPalAccessToken(env);
+      const origin = new URL(request.url).origin;
+      const returnUrl = origin + "/company-campaigns.html?paypal=return&campaign_id=" + campaignId;
+      const cancelUrl = origin + "/company-campaigns.html?paypal=cancel&campaign_id=" + campaignId;
+
+      const orderResponse = await fetch(
+        paypal.base + "/v2/checkout/orders",
+        {
+          method:"POST",
+          headers:{
+            "Authorization":"Bearer " + paypal.accessToken,
+            "Content-Type":"application/json",
+            "PayPal-Request-Id":idempotencyKey,
+            "Prefer":"return=representation"
+          },
+          body:JSON.stringify({
+            intent:"CAPTURE",
+            purchase_units:[{
+              reference_id:String(campaignId),
+              custom_id:String(campaignId),
+              description:"EVERREACH campaign service fee",
+              amount:{currency_code:"USD",value:amount}
+            }],
+            payment_source:{
+              paypal:{
+                experience_context:{
+                  return_url:returnUrl,
+                  cancel_url:cancelUrl,
+                  brand_name:"EVERREACH TECHNOLOGIES",
+                  landing_page:"GUEST_CHECKOUT",
+                  user_action:"PAY_NOW"
+                }
+              }
+            }
+          })
+        }
+      );
+
+      const orderData = await orderResponse.json();
+
+      if (!orderResponse.ok || !orderData.id) {
+        await db.prepare(
+          "UPDATE campaign_fee_payments SET status = 'failed', updated_at = ? WHERE campaign_id = ? AND company_id = ? AND status = 'order_created'"
+        ).bind(new Date().toISOString(),campaignId,company.id).run();
+
+        console.error("PayPal campaign launch order failed.",orderData.name || orderData.message || orderResponse.status);
+        return json({error:"The campaign was saved as a draft, but PayPal could not start the service-fee payment. No payment was confirmed."},502);
+      }
+
+      const approval = (orderData.links || []).find(
+        link => link.rel === "approve" || link.rel === "payer-action"
+      );
+
+      await db.prepare(
+        "UPDATE campaign_fee_payments SET paypal_order_id = ?, updated_at = ? WHERE campaign_id = ? AND company_id = ? AND status = 'order_created'"
+      ).bind(orderData.id,new Date().toISOString(),campaignId,company.id).run();
+
+      if (!approval || !approval.href) {
+        return json({error:"The PayPal order was created but its approval link could not be retrieved. Contact support.",campaignId,orderId:orderData.id},502);
+      }
+
+      return json({ok:true,approvalUrl:approval.href,orderId:orderData.id,campaignId});
+    } catch (paymentError) {
+      await db.prepare(
+        "UPDATE campaign_fee_payments SET status = 'failed', updated_at = ? WHERE campaign_id = ? AND company_id = ? AND status = 'order_created'"
+      ).bind(new Date().toISOString(),campaignId,company.id).run();
+
+      console.error("Independent campaign launch payment failed.",paymentError);
+      return json({error:"The campaign was saved as a draft, but PayPal checkout could not be started. No payment was confirmed."},502);
+    }
+  } catch (error) {
+    console.error("Independent campaign launch failed.",error);
+    return json({error:"Could not launch the campaign. Any saved campaign remains a draft until payment is verified."},500);
   }
 }
 
