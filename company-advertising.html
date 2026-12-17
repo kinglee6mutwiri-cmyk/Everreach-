@@ -324,6 +324,11 @@ body{font-family:Arial,Helvetica,sans-serif;background:#F3F5F9;color:#17243A;min
         <label for="adImage">Advertisement Image</label>
         <div class="ad-upload-area">
           <input id="adImage" name="image" type="file" accept="image/jpeg,image/png" required>
+<div class="ad-image-controls">
+<button type="button" id="addAdImage">Add Image</button>
+        <button type="button" id="addImage">Add Image</button>
+<button type="button" id="deleteAdImage">Delete Image</button>
+</div>
           <span>Choose an image or drop it here</span>
           <small>1200 × 628px · JPG or PNG · Maximum 5MB</small>
           <small id="adImageMessage"></small>
@@ -712,10 +717,27 @@ let uploadedAdvertisementId = null;
   let uploadedImagePublicId = "";
   let uploadedFile = null;
 
-  byId("backToAdForm").addEventListener("click", () => {
- byId("adPackagesSection").hidden = true;
- openModal();
+byId("addImage").addEventListener("click", () => {
+  image.click();
 });
+
+  byId("backToAdForm").addEventListener("click", () => {
+byId("addAdImage").addEventListener("click", () => {
+  image.click();
+});
+
+byId("deleteAdImage").addEventListener("click", () => {
+  image.value = "";
+  if (imageUrl) URL.revokeObjectURL(imageUrl);
+  imageUrl = "";
+  uploadedImageUrl = "";
+  uploadedImagePublicId = "";
+  uploadedFile = null;
+  byId("adImageMessage").textContent = "Image removed. Save the draft to keep this change.";
+  setPreviewImage("");
+  updateValidation();
+});
+
 
 byId("closeAdPackages").addEventListener("click", () => {
  byId("adPackagesSection").hidden = true;
